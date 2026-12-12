@@ -1,0 +1,92 @@
+{
+  "note": "Observer captures use 2-camera 640x360 off-screen rendering and are observational only; formal runtime latency is governed by no-rendering batch runs.",
+  "official_observer_runs": [
+    {
+      "method": "baseline",
+      "label": "Method A: Raw + LQR",
+      "archive_dir": "results/runs/round4-integration/20261207-final/observer/baseline",
+      "observer_status": "PASS",
+      "outcome": "horizon_reached",
+      "scoring_frames": 1400,
+      "full_loop_latency_p95_ms": 15.700425085378809,
+      "resource_override": null
+    },
+    {
+      "method": "classical_rts",
+      "label": "Method B: Classical RTS + LQR",
+      "archive_dir": "results/runs/round4-integration/20261207-final/observer/classical_rts",
+      "observer_status": "PASS",
+      "outcome": "horizon_reached",
+      "scoring_frames": 1400,
+      "full_loop_latency_p95_ms": 13.583495048806071,
+      "resource_override": null
+    },
+    {
+      "method": "rtsnet_history",
+      "label": "Method C: RTSNet + LQR",
+      "archive_dir": "results/runs/round4-integration/20261207-final/observer/rtsnet_history",
+      "observer_status": "PASS",
+      "outcome": "horizon_reached",
+      "scoring_frames": 1400,
+      "full_loop_latency_p95_ms": 39.49191498104483,
+      "resource_override": null
+    },
+    {
+      "method": "raw_ltv_mpc",
+      "label": "Method D: Raw + LTV-MPC",
+      "archive_dir": "results/runs/round5-six-method/20261208T0058Z-final/observer/raw_ltv_mpc",
+      "observer_status": "PASS",
+      "outcome": "horizon_reached",
+      "scoring_frames": 1400,
+      "full_loop_latency_p95_ms": 37.58009999874048,
+      "resource_override": null
+    },
+    {
+      "method": "classical_rts_ltv_mpc",
+      "label": "Method E: Classical RTS + LTV-MPC",
+      "archive_dir": "results/runs/round5-six-method/20261208T0058Z-final/observer-recovered/classical_rts_ltv_mpc",
+      "observer_status": "FAIL",
+      "observer_failed_checks": [
+        "controller_deadline_p95"
+      ],
+      "outcome": "horizon_reached",
+      "scoring_frames": 1400,
+      "path_rmse_m": 0.13373183629953195,
+      "projected_gap_rmse_m": 2.8685844752793304,
+      "min_physical_clearance_m": 7.618529572699398,
+      "full_loop_latency_p95_ms": 52.63210493721999,
+      "qp_solve_median_ms": 2.3292999248951674,
+      "qp_solve_p95_ms": 7.4807999189943075,
+      "budget_rejections": 68,
+      "dropouts": 12,
+      "fallback_frames": 80,
+      "resource_override": "Python High Process Priority + OMP/OPENBLAS/MKL_NUM_THREADS=1 (observer-only; camera/MPC unchanged)"
+    },
+    {
+      "method": "rtsnet_ltv_mpc",
+      "label": "Method F: RTSNet + LTV-MPC",
+      "archive_dir": "results/runs/round4-integration/20261207-final/observer/rtsnet_ltv_mpc",
+      "observer_status": "FAIL",
+      "outcome": "horizon_reached",
+      "scoring_frames": 1400,
+      "full_loop_latency_p95_ms": 66.69156001298688,
+      "resource_override": null
+    }
+  ],
+  "historical_failed_runs_preserved": [
+    {
+      "method": "classical_rts_ltv_mpc",
+      "archive_dir": "results/runs/round5-six-method/20261208T0058Z-final/observer/classical_rts_ltv_mpc",
+      "outcome": "support_timeout",
+      "scoring_frames": 435,
+      "reason": "2-camera rendering CPU contention inflated QP solve time to 9.02 ms median (> 8 ms budget), 79 rejections -> steering hold drift -> association_distance_exceeded"
+    },
+    {
+      "method": "classical_rts_ltv_mpc",
+      "archive_dir": "results/runs/round5-six-method/20261208T0058Z-final/observer-clean/classical_rts_ltv_mpc",
+      "outcome": "support_timeout",
+      "scoring_frames": 1127,
+      "reason": "Clean retry without CPU priority override still hit 357 >8 ms rejections (5.86 ms median) -> out_of_range -> support_timeout"
+    }
+  ]
+}

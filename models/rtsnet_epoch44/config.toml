@@ -1,0 +1,228 @@
+# Provisional shared benchmark; synthetic sensor profiles are not hardware calibration.
+[simulator]
+carla_version = "0.9.16"
+executable = "D:/CARLA/CARLA_0.9.16/CarlaUE4/Binaries/Win64/CarlaUE4-Win64-Shipping.exe"
+offscreen_receipt = "configs/carla-0.9.16-offscreen-rgb-smoke.json"
+reload_world_between_episodes = false
+# Direct ego actuation and a scripted leader do not use Traffic Manager.
+traffic_manager_synchronous = false
+traffic_manager_deterministic = true
+fixed_delta_seconds = 0.01
+
+[execution]
+rpc_port = 21320
+traffic_manager_port = 21330
+startup_timeout_seconds = 60.0
+
+[sensor]
+display_name = "Wide-FOV Mobileye-inspired Virtual Object Sensor"
+model_version = "virtual-mobileye-polar-ar1-v1"
+profile = "nominal"
+seed = 276
+period_s = 0.05
+reference_period_s = 0.1
+fov_degrees = 90.0
+min_range_m = 0.5
+max_range_m = 150.0
+latency_s = 0.0
+sensor_x_m = 0.0
+sensor_y_m = 0.0
+sensor_yaw_rad = 0.0
+
+[sensor.profiles.zero]
+range_std_base_m = 0.0
+range_std_per_m = 0.0
+bearing_std_rad = 0.0
+rho = 0.0
+range_bias_fraction = 0.0
+bearing_bias_rad = 0.0
+dropout_probability = 0.0
+
+[sensor.profiles.low]
+range_std_base_m = 0.05
+range_std_per_m = 0.005
+bearing_std_rad = 0.0017453292519943296
+rho = 0.3
+range_bias_fraction = 0.0
+bearing_bias_rad = 0.0
+dropout_probability = 0.0
+
+[sensor.profiles.nominal]
+range_std_base_m = 0.10
+range_std_per_m = 0.015
+bearing_std_rad = 0.005235987755982988
+rho = 0.7
+range_bias_fraction = 0.01
+bearing_bias_rad = 0.0
+dropout_probability = 0.01
+
+[sensor.profiles.high]
+range_std_base_m = 0.20
+range_std_per_m = 0.030
+bearing_std_rad = 0.012217304763960306
+rho = 0.9
+range_bias_fraction = 0.03
+bearing_bias_rad = 0.0
+dropout_probability = 0.05
+
+# Historical Q/R values only; not requalified for the Round 2 telemetry/envelope.
+[estimation]
+# Nestlinger Eq15 at the calibrated native speed point; return actor-origin pose.
+odometry_model = "nestlinger_calibrated"
+# Explicit opt-in nestlinger_calibrated; default awaits following qualification.
+odometry_sideslip_coefficient_s2_per_m = 0.008860924533981622
+odometry_sideslip_calibration_receipt = "configs/calibration/ego-motion.json"
+odometry_sideslip_calibration_sha256 = "675858027e9378a2e6aa60b06f8eb4dd83da8a4b7402e8f9493d0c319f04cbb9"
+odometry_wheelbase_m = 2.5064858902
+odometry_rear_axle_to_actor_origin_m = 1.2566728800279972
+odometry_velocity_reference_x_m = 0.5038526754356885
+odometry_geometry_receipt = "results/runs/r2-1-physical-preflight/20261206T041017Z-ca5f0b/analysis/summary.json"
+calibration_receipt = "D:/UCSD/Lectures/ECE 276C/Project/results/runs/round2-formal/20261206T2230Z/dataset-freeze/train-only-calibration.json"
+maximum_age_s = 0.3
+reacquisition_gap_s = 0.6
+acceleration_spectral_density = 0.019243665156953506
+measurement_variance_x = 0.06427935326329268
+measurement_variance_y = 0.02616125520159726
+initial_velocity_variance = 4.0
+
+[vehicle]
+blueprint = "vehicle.audi.a2"
+leader_blueprint = "vehicle.lincoln.mkz_2020"
+wheelbase_m = 2.5064858902
+leader_wheelbase_m = 2.8604690361
+ego_front_offset_m = 1.852684736251831
+leader_rear_offset_m = 2.46
+
+[spacing]
+minimum_bumper_gap_m = 5.0
+headway_seconds = 2.0
+
+[limits]
+acceleration_min_mps2 = -6.0
+acceleration_max_mps2 = 2.5
+acceleration_rate_max_mps3 = 8.0
+steering_max_rad = 0.38
+steering_rate_max_radps = 1.5
+speed_max_mps = 30.0
+full_throttle_acceleration_mps2 = 3.0
+full_brake_deceleration_mps2 = 6.0
+full_scale_steering_rad = 1.06
+
+[controller]
+period_s = 0.05
+fallback_acceleration_mps2 = -2.0
+history_spacing_m = 0.45
+deadline_seconds = 0.04
+
+[experiment]
+scored_frozen = false
+
+[research]
+official_methods = ["baseline", "rtsnet_history"]
+historical_estimation_model = "cartesian_cv_4d"
+checkpoint_policy = "validated_receipt_required"
+
+[[experiment.groups]]
+id = "town01_development"
+map = "Town01"
+paired_seed = 1111
+weather = "clear_dry"
+
+[pilot]
+group = "town01_development"
+
+[qualification]
+route_path = "configs/routes/town01-development.json"
+route_indices = [0,51]
+center_gap_m = 13.0
+pre_roll_speed_mps = 2.0
+frames = 500
+leader_speed_schedule_kph = [[0.0,7.2]]
+
+# Observer cameras only. Neither pixels nor camera transforms enter control.
+[camera]
+width = 640
+height = 360
+fov_degrees = 75.0
+period_seconds = 0.01
+forward_m = 1.0
+height_m = 1.6
+time_tolerance_seconds = 0.005
+
+
+# Development physical-validity gate; not frozen benchmark tolerances.
+[physics_qualification]
+map = "Town01"
+settle_timeout_s = 8.0
+settle_window_s = 1.0
+settle_vertical_speed_mps = 0.03
+settle_vertical_drift_m = 0.005
+attitude_limit_deg = 5.0
+road_layer_tolerance_m = 0.5
+stationary_vertical_drift_m = 0.03
+motion_height_deviation_m = 0.15
+motion_vertical_speed_mps = 0.15
+
+collision_timeout_s = 25.0
+minimum_acceleration_speed_mps = 2.0
+maximum_stopped_speed_mps = 1.0
+minimum_steering_yaw_deg = 2.0
+parity_speed_tolerance_mps = 0.05
+parity_height_tolerance_m = 0.005
+phases = [
+  {name="stationary", duration_s=2.0, throttle=0.0, brake=1.0, steer=0.0},
+  {name="acceleration", duration_s=6.0, throttle=0.65, brake=0.0, steer=0.0},
+  {name="braking", duration_s=4.0, throttle=0.0, brake=1.0, steer=0.0},
+  {name="steering", duration_s=4.0, throttle=0.35, brake=0.0, steer=0.12},
+  {name="final_brake", duration_s=2.0, throttle=0.0, brake=1.0, steer=0.0},
+]
+
+# Shared development acquisition policy; no method-specific copies.
+[history]
+lag_seconds = 1.0
+max_samples = 256
+max_path_samples = 1024
+max_segments = 1024
+association_distance_m = 1.0
+minimum_distinct_points = 3
+acquisition_timeout_s = 15.0
+pre_roll_s = 15.0
+
+# Predeclared empirical straight-development checks (not stability guarantees).
+[straight_qualification]
+scoring_duration_s = 25.0
+minimum_scoring_progress_m = 25.0
+minimum_physical_clearance_m = 1.0
+maximum_fallback_fraction = 0.1
+maximum_steering_saturation_fraction = 0.1
+maximum_ground_height_deviation_m = 0.15
+
+# Bounded numeric pilot only; variants are generated offline per physical source.
+[numeric_collection]
+duration_s = 35.0
+initial_path_gap_m = 13.0
+target_speed_mps = 2.0
+minimum_progress_m = 20.0
+minimum_coverage = 0.95
+max_yaw_rate_discrepancy_rps = 0.03
+max_integrated_yaw_error_rad = 0.10
+curve_approach_m = 15.0
+curvature_heading_step_rad = 0.005
+
+# Shared backward-only retirement; front geometry and fixed preview unchanged.
+[path]
+backward_retention_m = 50.0
+
+# Provisional interface: empty until actual multi-speed coasting/actuation calibration.
+# The old low-speed gains above are not a qualification at 25-28 m/s.
+[actuation]
+acceleration_feedback_enabled = true
+acceleration_feedback_gain_s_per_m = 1.0
+speed_knots_mps = []
+drag_acceleration_mps2 = []
+
+# Scripted scenario/warm-up authority only; formal ActionMapper is unchanged.
+# Audi A2 at .65 stalls below its second-gear automatic upshift threshold.
+[scenario_driver]
+ego_maximum_throttle = 1.0
+leader_maximum_throttle = 0.65

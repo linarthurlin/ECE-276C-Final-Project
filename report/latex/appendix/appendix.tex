@@ -1,0 +1,291 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[
+  hidelinks,
+  pdftitle={Technical Appendix: Learning-Based Trajectory Smoothing and Predictive Control for Autonomous Leader Following},
+  pdfauthor={Yih-Cherng Lin}
+]{hyperref}
+
+\input{../notation}
+
+\title{Technical Appendix: Learning-Based Trajectory Smoothing and Predictive Control for Autonomous Leader Following}
+
+\author{
+  \IEEEauthorblockN{Yih-Cherng Lin}
+  \IEEEauthorblockA{Department of Electrical and Computer Engineering\\
+  University of California, San Diego}
+}
+
+\begin{document}
+\maketitle
+
+\appendices
+
+\section{Mathematical Notation}
+Table~\ref{tab:notation} summarizes the unified mathematical notation used across the main paper and this appendix.
+
+\begin{table}[h]
+\centering
+\caption{Unified Mathematical Notation}
+\label{tab:notation}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lp{5.4cm}@{}}
+\toprule
+Symbol & Definition \\
+\midrule
+$\ego, \lead, \sens$ & Subscripts for ego, leader, and sensor frame \\
+$k, i$ & Discrete sample/control index and window index \\
+$\dt, \dtphys$ & Control period ($0.05\,\text{s}$) and physics step ($0.01\,\text{s}$) \\
+$\pose_\ego, \pose_\lead$ & Actor-origin planar positions $(X, Y)$ (m) \\
+$\psiang_\ego, \psiang_\lead$ & Counterclockwise heading angles (rad) \\
+$\vel_\ego, \vel_\lead, \hat{v}_\lead$ & Ego speed, true leader speed, estimated leader speed (m/s) \\
+$\steer_\ego, \acc_\ego, \avgyawrate_\ego$ & Actual wheel steer (rad), accel (m/s$^2$), interval mean yaw rate (rad/s) \\
+$\wb, \lf, \lr, \lrO$ & Wheelbase, front/rear axle dist., rear-axle-to-origin dist. (m) \\
+$\xP, \lrP, \calcoeff$ & Calibrated velocity ref. point, $\lrO+\xP$, sideslip coeff. ($\text{s}^2/\text{m}$) \\
+$\rng, \brg, \rngm, \brgm$ & True and noisy polar range (m) and bearing (rad) \\
+$\measrel, \meascomp$ & Noisy relative XY and ego-compensated leader XY (m) \\
+$\xest_k, \xpred_k, \xfilt_k, \xsmooth_{i|k}$ & 4D CV state $[p_x, p_y, v_x, v_y]^\top$ and predicted/filtered/smoothed est. \\
+$\Fmat, \Hmat, \Qproc, \Rmeas$ & CV transition, obs. matrix, process/meas. covariances \\
+$\Grts, \Knet, \Gnet$ & Classical RTS gain and learned RTSNet filter/smoother gains \\
+$\Tlag, \Np, \Tp$ & Fixed-lag window ($1.0\,\text{s}$), MPC horizon ($30$, $1.50\,\text{s}$) \\
+$\stat, \smin, \smax, \sguard$ & Chord station, observed domain bounds, guard station \\
+$\ey, \epsi, \curv$ & Lateral error (m), heading error (rad), path curvature ($1/\text{m}$) \\
+$\gap, \gapref, \gapmin, \Th$ & Bumper gap, CTH target gap, standstill floor ($5.0\,\text{m}$), headway ($2.0\,\text{s}$) \\
+$\xmpc_k, \umpc_k$ & 7D LTV-MPC state and 2D control input $[\acc_{\cmd,k}, \steer_{\cmd,k}]^\top$ \\
+$\Ampc_k, \Bmpc_k, \dmpc_k$ & Linearized discrete LTV-MPC matrices and affine offset \\
+$\epsilon_k, s_{v,k}$ & MPC gap-barrier slack (m) and soft speed-bound slack (m/s) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Vehicle Model and Coordinate Frames}
+All runtime estimation, path generation, and control operate in a right-handed planar frame (\texttt{ego\_odometry\_forward\_left}) with $X$ forward, $Y$ left, and counterclockwise yaw $\psiang$ in radians. CARLA~0.9.16 uses a left-handed Unreal coordinate convention ($y$-right, yaw-right); lateral coordinates, yaw angles, yaw rates, and steering signs are negated once at the simulator adapter boundary.
+
+The ego vehicle is an \texttt{Audi A2} with measured wheelbase $\wb = 2.506486\,\text{m}$, rear-axle-to-actor-origin distance $\lrO = 1.256673\,\text{m}$, and front-bumper offset $1.852685\,\text{m}$. The leader vehicle is a \texttt{Lincoln MKZ 2020} with wheelbase $\wb_\lead = 2.860469\,\text{m}$ and rear-bumper offset $2.460\,\text{m}$. Shared actuator limits are $\acc \in [-6.0, 2.5]\,\text{m/s}^2$, $|\dot{\acc}| \le 8.0\,\text{m/s}^3$, $|\steer| \le 0.38\,\text{rad}$, $|\dot{\steer}| \le 1.5\,\text{rad/s}$, and $\vel \in [0, 30.0]\,\text{m/s}$.
+
+\section{Sensor and Noise Model}
+Inside the simulator boundary, given ego pose $(X_\ego, Y_\ego, \psiang_\ego)$, leader pose $(X_\lead, Y_\lead, \psiang_\lead)$, and sensor extrinsics $(x_\sens, y_\sens, \psiang_\sens)$ (zero-offset in the nominal configuration), the sensor-frame relative vector $(s_x, s_y)$ is
+\begin{align}
+  \begin{bmatrix} e_x \\ e_y \end{bmatrix} &= \begin{bmatrix} \cos\psiang_\ego & \sin\psiang_\ego \\ -\sin\psiang_\ego & \cos\psiang_\ego \end{bmatrix} \begin{bmatrix} X_\lead - X_\ego \\ Y_\lead - Y_\ego \end{bmatrix} - \begin{bmatrix} x_\sens \\ y_\sens \end{bmatrix}, \\
+  \begin{bmatrix} s_x \\ s_y \end{bmatrix} &= \begin{bmatrix} \cos\psiang_\sens & \sin\psiang_\sens \\ -\sin\psiang_\sens & \cos\psiang_\sens \end{bmatrix} \begin{bmatrix} e_x \\ e_y \end{bmatrix}.
+\end{align}
+True range and bearing are $\rng = \sqrt{s_x^2 + s_y^2}$ and $\brg = \operatorname{atan2}(s_y, s_x)$. At every scheduled $20\,\text{Hz}$ sample, the PCG64 generator draws two standard normal innovations and one uniform dropout sample regardless of visibility so that exogenous noise streams remain paired across methods. Noisy polar readings $(\rngm, \brgm)$ are transformed back to ego actor-origin coordinates as $\measrel = (x_\sens, y_\sens)^\top + \mathbf{R}_{\mathrm{rot}}(\psiang_\sens)(\rngm\cos\brgm, \rngm\sin\brgm)^\top$. Fig.~\ref{fig:app_sensor_arch} illustrates the simulation-to-runtime information boundary, and Table~\ref{tab:sensor_config} summarizes the frozen nominal sensor configuration.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.92\columnwidth]{../figures/fig_sensor_architecture.pdf}
+  \caption{Shared virtual visual object sensor architecture separating simulation-side measurement generation from runtime estimation and evaluation-only ground truth.}
+  \label{fig:app_sensor_arch}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Frozen Virtual Object Sensor Configuration}
+\label{tab:sensor_config}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lp{4.8cm}@{}}
+\toprule
+Parameter & Value / Specification \\
+\midrule
+Horizontal FOV & $90.0^\circ$ ($|\brg| \le 45.0^\circ$) \\
+Measurement range & $[0.5, 150.0]\,\text{m}$ \\
+Sampling frequency & $20\,\text{Hz}$ ($\dt = 0.05\,\text{s}$) \\
+Range noise model & $\sigma_r(r) = 0.10 + 0.015\,r\,\text{m}$ \\
+Bearing noise model & $\sigma_\phi = 0.3^\circ$ ($0.005236\,\text{rad}$) \\
+Range / bearing bias & $b_r = 0.01$ (multiplicative), $b_\phi = 0.0\,\text{rad}$ \\
+Temporal correlation & AR(1), $\rhoref = 0.7$ at $\Tref = 0.1\,\text{s}$ ($\rho_k = \rhoref^{\Delta t_k/\Tref}$) \\
+Dropout probability & $p_{\mathrm{drop}} = 0.01$ (paired RNG slot) \\
+Configured sensor delay & $0.0\,\text{s}$ (\texttt{latency\_s = 0.0}) \\
+Sensor coordinate frame & \texttt{ego\_actor\_origin\_xy\_left} ($x_\sens=y_\sens=\psiang_\sens=0$) \\
+Runtime output & $(\measrel[k], \texttt{valid}, \texttt{track\_id}, t_k, t_{\mathrm{avail}})$ \\
+Random seed & $276$ (PCG64) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Ego-Motion Compensation Derivation}
+Following Nestlinger et al.~\cite[Eq.~(15)]{nestlinger2022leader}, ego velocity is integrated at the calibrated body reference point $\xP = 0.503853\,\text{m}$ ahead of the actor origin, where $\lrP = \lrO + \xP = 1.760526\,\text{m}$. Using the preceding-interval mean yaw rate $\avgyawrate_{\ego,k}$ (averaged over five $100\,\text{Hz}$ physics ticks), the heading update is $\Delta\psiang_k = \dt\,\avgyawrate_{\ego,k}$ and $\bar{\psiang}_k = \hat{\psiang}_{\ego,k-1} + \frac{1}{2}\Delta\psiang_k$. With calibrated sideslip $\slip_k = \arctan(\calcoeff \vel_{\ego,k}^2 \steer_{\ego,k})$, the body-frame displacements at point $P$ over $[t_{k-1}, t_k]$ are:
+\begin{align}
+  \Delta x_P &= \frac{\dt}{2}\left(\vel_{\ego,k-1}\cos\slip_{k-1} + \vel_{\ego,k}\cos\slip_k\right), \\
+  \Delta y_P &= \frac{\dt}{2}\left(\vel_{\ego,k-1}\sin\slip_{k-1} + \vel_{\ego,k}\sin\slip_k\right).
+\end{align}
+Mapping the displacement of point $P$ back to the actor origin cancels the constant offset rotation:
+\begin{align}
+  \Delta X_\ego &= \Delta x_P\cos\bar{\psiang}_k - \Delta y_P\sin\bar{\psiang}_k \nonumber \\
+  &\quad - \xP\left(\cos(\hat{\psiang}_{\ego,k-1}+\Delta\psiang_k) - \cos\hat{\psiang}_{\ego,k-1}\right), \\
+  \Delta Y_\ego &= \Delta x_P\sin\bar{\psiang}_k + \Delta y_P\cos\bar{\psiang}_k \nonumber \\
+  &\quad - \xP\left(\sin(\hat{\psiang}_{\ego,k-1}+\Delta\psiang_k) - \sin\hat{\psiang}_{\ego,k-1}\right).
+\end{align}
+The compensated leader measurement in the local odometry frame is $\meascomp_k = (\hat{X}_{\ego,k}, \hat{Y}_{\ego,k})^\top + \mathbf{R}(\hat{\psiang}_{\ego,k})\measrel[k]$.
+
+\section{Classical RTS Formulation}
+For state $\xest_i = [p_{x,i}, p_{y,i}, v_{x,i}, v_{y,i}]^\top$ and interval $\dt_i = t_i - t_{i-1}$, the continuous white-acceleration process noise covariance is
+\begin{equation}
+  \Qproc(\dt_i) = \qpsd \begin{bmatrix} \frac{\dt_i^3}{3}\mathbf{I}_2 & \frac{\dt_i^2}{2}\mathbf{I}_2 \\ \frac{\dt_i^2}{2}\mathbf{I}_2 & \dt_i\mathbf{I}_2 \end{bmatrix},
+\end{equation}
+with train-calibrated $\qpsd = 0.019244\,\text{m}^2/\text{s}^3$ and $\Rmeas = \operatorname{diag}(0.064279, 0.026161)\,\text{m}^2$. The forward Kalman filter uses the Joseph-form covariance update for numerical symmetry:
+\begin{align}
+  \Kkal[i] &= \Ppred_{i|i-1}\Hmat^\top \left(\Hmat\Ppred_{i|i-1}\Hmat^\top + \Rmeas\right)^{-1}, \\
+  \xfilt_{i|i} &= \xpred_{i|i-1} + \Kkal[i]\left(\meascomp_i - \Hmat\xpred_{i|i-1}\right), \\
+  \Pcov_{i|i} &= (\mathbf{I}_4 - \Kkal[i]\Hmat)\Ppred_{i|i-1}(\mathbf{I}_4 - \Kkal[i]\Hmat)^\top \nonumber \\
+  &\quad + \Kkal[i]\Rmeas\Kkal[i]^\top.
+\end{align}
+The backward RTS recursion~\cite{rauch1965maximum} runs over the retained window $[t_k - \Tlag, t_k]$ as described in Section~II-B of the main paper. Segments are keyed by $(\text{odometry\_epoch}, \text{target\_id}, \text{acquisition\_id})$; reacquisition after a gap $> 0.6\,\text{s}$ resets the filter and starts a new segment.
+
+\section{RTSNet Architecture and Training Configuration}
+Our \texttt{RTSNet-1} implementation follows the paper equations of Revach et al.~\cite{revach2023rtsnet} with state dimension $m=4$, observation dimension $n=2$, and multipliers $\mathrm{in\_mult}=5$, $\mathrm{out\_mult}=40$ ($56{,}624$ trainable parameters). Each forward feature vector $\mathbf{f}_{1:4}$ (observation difference, innovation, filtered state evolution, filtered correction) and backward feature vector $\mathbf{b}_{1:3}$ ($\xsmooth_{i+1|k} - \xpred_{i+1}$, $\xsmooth_{i+1|k} - \xfilt_{i+1}$, $\xsmooth_{i+2|k} - \xsmooth_{i+1|k}$) is $\ell_2$-normalized with $\epsnorm = 10^{-12}$. Table~\ref{tab:rtsnet_layers} lists the exact layer dimensions.
+
+\begin{table}[h]
+\centering
+\caption{RTSNet-1 Layer Dimensions ($m=4, n=2$)}
+\label{tab:rtsnet_layers}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lp{4.3cm}@{}}
+\toprule
+Forward Module & Layer Mapping \\
+\midrule
+\texttt{FC5, FC6, FC7} & Linear($4 \to 20$) + ReLU \\
+\texttt{GRU\_Q}, \texttt{GRU\_Sigma}, \texttt{GRU\_S} & 1-layer GRU: $20\to 16$, $36\to 16$, $24\to 4$ \\
+\texttt{FC1, FC3, FC4} & Linear+ReLU: $16\to 4$, $12\to 16$, $32\to 16$ \\
+\texttt{FC2} (Filter gain head) & Linear($20 \to 800$)+ReLU $\to$ Linear($800 \to 8$) \\
+\midrule
+Backward Module & Layer Mapping \\
+\midrule
+\texttt{FC3\_bw}, \texttt{FC4\_bw} & Linear+ReLU: $4\to 20$, $8\to 40$ \\
+\texttt{GRU\_Q\_bw}, \texttt{GRU\_Sigma\_bw} & 1-layer GRU: $20\to 16$, $56\to 16$ \\
+\texttt{FC1\_bw} (Smoother gain head) & Linear($16 \to 640$)+ReLU $\to$ Linear($640 \to 16$) \\
+\texttt{FC2\_bw} & Linear($32 \to 16$) + ReLU \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Training used the \texttt{batched\_windows} backend on an RTX~4060 Laptop GPU (Adam, $\text{lr}=10^{-4}$, patience $10$, early stopping at epoch $54$, best epoch $44$). On $30$ physically qualified source trajectories ($60$ train / $30$ validation streams, $60{,}720$ total rows), the Epoch~44 checkpoint reduced common-support validation RMSE ($18{,}532$ samples) from $0.3055\,\text{m}$ (Raw) and $0.2167\,\text{m}$ (Classical RTS) to $0.1583\,\text{m}$.
+
+\section{Reference Trajectory Generation}
+Given historical points $\{\mathbf{p}_j\}$, consecutive points within $0.45\,\text{m}$ are suppressed, and interior points whose triangle area $\frac{1}{2}|(\mathbf{p}_j - \mathbf{p}_{j-1}) \times (\mathbf{p}_{j+1} - \mathbf{p}_{j-1})| \le 10^{-4}\,\text{m}^2$ are pruned. For a segment with $M \ge 4$ points and cumulative chord station $\stat_j$, let $u_j = \stat_j / \stat_M \in [0, 1]$ and $\mathbf{r}_j = \mathbf{p}_j - \mathbf{p}_0 - u_j(\mathbf{p}_M - \mathbf{p}_0)$. Least-squares regression against $[u_j(1-u_j), u_j^2(1-u_j)]$ yields cubic coefficients $\mathbf{c}_0,\dots,\mathbf{c}_3$ that preserve exact $G^0$ endpoint interpolation. In \texttt{ProtectedHistoryPath}, the guard station $\sguard$ covers ego projection plus preview distance and one control-step travel margin; segments are sealed only when $\sguard - s_{\mathrm{anchor}} \ge 4.5\,\text{m}$ with $\ge 4$ knots.
+
+\section{LQR and CTH/PI Controller Details}
+The baseline lateral LQR~\cite{nestlinger2022leader} discretizes a 5-state bicycle error model $\elqr = [\vel_y, \yawrate_\ego, \ey, \epsi, \steer_\ego]^\top$ at speed grid $\{2, 4, 7, 10, 15, 22, 30\}\,\text{m/s}$ using vehicle parameters $m=1600\,\text{kg}$, $I_z = 2700\,\text{kg}\cdot\text{m}^2$, $l_f = l_r = \wb/2$, $C_f = C_r = 80{,}000\,\text{N/rad}$, $\taud = 0.15\,\text{s}$, $\tprev = 0.30\,\text{s}$, $\Qlqr = \operatorname{diag}(0.2, 0.5, 3.0, 2.0, 0.4)$, and $\Rlqr = 1.0$. Longitudinal control computes $\acc_{\des,k}$ via CTH ($k_g = 0.5$, $k_v = 0.8$) and regulates actual acceleration through an anti-windup PI loop ($k_p = 0.25$, $k_i = 0.35$). All methods convert $(\acc_{\cmd}, \steer_{\cmd})$ to pedals via \texttt{AccelerationServo} ($u_{\mathrm{ped},k} = \clip(u_{\mathrm{ped},k-1}^{\mathrm{act}} + 1.0\,\dt\,(\acc_{\cmd,k} - \acc_{\ego,k}), -1, 1)$) and \texttt{ActionMapper}.
+
+\section{LTV-MPC Derivation and QP Formulation}
+Fig.~\ref{fig:ltv_mpc} illustrates the receding-horizon LTV-MPC concept. Linearizing the discrete LTV-MPC vehicle-following dynamics about nominal trajectory $(\xnom_k, \unom_k)$ with $\bar{\theta}_k = \bar{\psiang}_k + \slip(\bar{\steer}_k)$, $\beta'_k = \frac{\etaO\sec^2\bar{\steer}_k}{1 + (\etaO\tan\bar{\steer}_k)^2}$, $\gamma_k = \mathbb{I}(0 < \bar{\vel}_k < \vel_{\max})$, and $\sigma_k = \mathbb{I}(0 < \bar{\vel}_k + \dt\bar{\acc}_k < \vel_{\max})$ yields:
+\begin{equation}
+\begingroup
+\setlength{\arraycolsep}{2.2pt}
+\scriptsize
+\Ampc_k = \begin{bmatrix}
+1 & 0 & -\dt\bar{\vel}_{c,k}\sin\bar{\theta}_k & \gamma_k\dt\cos\bar{\theta}_k & 0 & -\dt\bar{\vel}_{c,k}\sin\bar{\theta}_k\beta'_k & 0 \\
+0 & 1 & \dt\bar{\vel}_{c,k}\cos\bar{\theta}_k & \gamma_k\dt\sin\bar{\theta}_k & 0 & \dt\bar{\vel}_{c,k}\cos\bar{\theta}_k\beta'_k & 0 \\
+0 & 0 & 1 & \gamma_k\frac{\dt}{\wb}\tan\bar{\steer}_k & 0 & \frac{\dt\bar{\vel}_{c,k}}{\wb\cos^2\bar{\steer}_k} & 0 \\
+0 & 0 & 0 & \sigma_k & \sigma_k\dt & 0 & 0 \\
+0 & 0 & 0 & 0 & 1-\alphaa & 0 & 0 \\
+0 & 0 & 0 & 0 & 0 & 1-\alphad & 0 \\
+0 & 0 & 0 & -\gamma_k\dt & 0 & 0 & 1
+\end{bmatrix},
+\endgroup
+\end{equation}
+and $\Bmpc_k = [\mathbf{0}_{4\times 2};\, \operatorname{diag}(\alphaa, \alphad);\, \mathbf{0}_{1\times 2}]$, with $\dmpc_k = f(\xnom_k, \unom_k; \hat{v}_\lead) - \Ampc_k\xnom_k - \Bmpc_k\unom_k$. At $\vel_k = 0$, all $1/\vel$ singularities vanish. The internal acceleration state $\acc_0$ is updated via a drift-bounded lag observer ($\acc_{\mathrm{pred}} = (1-\alphaa)\acc_{\mathrm{state}} + \alphaa\acc_{\cmd,-1}$, blended at $0.10$ with velocity residual) to avoid single-step finite-difference gear-shift spikes.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../figures/fig3_ltv_mpc.pdf}
+  \caption{Unified LTV-MPC receding-horizon prediction ($\Np = 30$, $\Tp = 1.50\,\text{s}$) over observed spline support $[\smin, \smax]$ with boundary tangent clamping and soft gap safety barrier.}
+  \label{fig:ltv_mpc}
+\end{figure}
+
+The QP decision vector $\zqp \in \R^{11\Np + 7}$ ($337$ variables at $\Np = 30$) stacks $\xmpc_{0:\Np}$, $\umpc_{0:\Np-1}$, $\epsilon_{1:\Np}$, and $s_{v,1:\Np}$. Table~\ref{tab:mpc_weights} lists the configured LTV-MPC weights and OSQP settings. Cold starts and post-fallback steps execute $2$ SQP iterations; warm ticks execute $1$ pass with shifted warm-start.
+
+\begin{table}[h]
+\centering
+\caption{LTV-MPC Objective Weights and OSQP Settings}
+\label{tab:mpc_weights}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Parameter & Value & Parameter & Value \\
+\midrule
+$w_y, w_\psi$ & $6.0, 12.0$ & $w_{\epsilon,2}, w_{\epsilon,1}$ & $500.0, 200.0$ \\
+$w_g, w_v$ & $1.5, 0.8$ & $w_{s_v,2}, w_{s_v,1}$ & $1000.0, 500.0$ \\
+$w_{\delta_{\ff}}, w_a$ & $1.0, 0.05$ & Terminal scale & $2.0$ \\
+$w_{\Delta a}, w_{\Delta\delta}$ & $1.5, 25.0$ & OSQP \texttt{max\_iter} / limit & $150$ / $8.0\,\text{ms}$ \\
+$\gfloor, \taubrake$ & $2.5\,\text{m}, 0.20\,\text{s}$ & OSQP $\varepsilon_{\mathrm{abs}}, \varepsilon_{\mathrm{rel}}$ & $10^{-3}, 10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experimental Configuration and Metric Definitions}
+For $N$ scoring samples ($N=1{,}400$, $70.0\,\text{s}$ at $20\,\text{Hz}$ for the frozen Town10HD mixed-route benchmark):
+\begin{align}
+  \RMSE_{\mathrm{hist}} &= \sqrt{\frac{1}{|\mathcal{V}|}\sum_{i\in\mathcal{V}} \norm{\Hmat\xsmooth_i - \pose_{\lead,i}^{\mathrm{odom}}}_2^2}, \\
+  \RMSE_{\mathrm{path}} &= \sqrt{\frac{1}{M}\sum_{k=1}^M \mathrm{dist}\!\left(\pose_{\ego,k}, \mathcal{P}_{\lead,1:k}\right)^2}, \\
+  \RMSE_{\mathrm{gap}} &= \sqrt{\frac{1}{N}\sum_{k=1}^N \left(\gap_k^{\mathrm{true}} - \gapref(\vel_{\lead,k})\right)^2}, \\
+  \RMS_{\dot{\steer}} &= \sqrt{\frac{1}{N-1}\sum_{k=1}^{N-1}\left(\frac{\steer_{\cmd,k+1}-\steer_{\cmd,k}}{\dt}\right)^2}, \\
+  \RMS_{\mathrm{jerk}} &= \sqrt{\frac{1}{N-1}\sum_{k=1}^{N-1}\left(\frac{\acc_{\ego,k+1}-\acc_{\ego,k}}{\dt}\right)^2}.
+\end{align}
+Minimum physical clearance computes the exact signed 2D separating-axis distance between the ego and leader vehicle bounding rectangles at every scoring frame.
+
+\section{Full Controller Ablation and Six-Method Comparison}
+Table~\ref{tab:app_ablation} reports the complete paired controller ablation ($\text{LQR+CTH/PI} \rightarrow \text{Unified LTV-MPC}$). As disclosed in the main paper, A$\rightarrow$D includes the history-publication difference (\texttt{BaselinePath} $0.8\,\text{s}$ vs.\ \texttt{ProtectedHistoryPath} $1.0\,\text{s}$), whereas B$\rightarrow$E and C$\rightarrow$F are pure controller isolations. Fig.~\ref{fig:app_six_method} shows the six-method metric distributions.
+
+\begin{table}[h]
+\centering
+\caption{Controller Ablation ($\text{LQR+CTH/PI} \rightarrow \text{Unified LTV-MPC}$)}
+\label{tab:app_ablation}
+\setlength{\tabcolsep}{3.0pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Pair & Path $\Delta$ & Gap $\Delta$ & Steer Rate $\Delta$ & Jerk $\Delta$ & Min Clr. $\Delta$ \\
+\midrule
+A $\rightarrow$ D & $+0.0082\,\text{m}$ & $-0.2083\,\text{m}$ & $-1.2685$ ($-92.3\%$) & $+0.590$ & $+2.328\,\text{m}$ \\
+B $\rightarrow$ E & $-0.0141\,\text{m}$ & $-0.4546\,\text{m}$ & $-1.4114$ ($-97.3\%$) & $+1.671$ & $+2.311\,\text{m}$ \\
+C $\rightarrow$ F & $-0.0087\,\text{m}$ & $-0.3974\,\text{m}$ & $-1.4036$ ($-97.2\%$) & $+0.345$ & $+2.343\,\text{m}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{../figures/six-method-comparison.png}
+  \caption{Six-method metric comparison across the $70\,\text{s}$ Town10HD \texttt{mixed\_route} numerical benchmark.}
+  \label{fig:app_six_method}
+\end{figure}
+
+\section{Observer Resource Contention and Method E Recovery}
+In no-rendering batch mode, Method~E completed all $1{,}400$ scoring frames with $1.10\,\text{ms}$ median OSQP solve time ($1.40\,\text{ms}$ p95, $11.784\,\text{ms}$ full-loop p95, PASS). Under two-camera $640\times 360$ off-screen observer rendering, host CPU contention initially inflated OSQP wall-clock solve time to $9.02\,\text{ms}$ median ($14.53\,\text{ms}$ p95), triggering $79$ cumulative \texttt{solver\_budget\_exhausted} rejections ($>8.0\,\text{ms}$) across $133$ solves. During a $35$-frame consecutive rejection streak (frames $398$--$432$), \texttt{SafeController} held a fixed steering angle while braking, drifting the path association distance to $1.038\,\text{m} > 1.0\,\text{m}$ and terminating via \texttt{support\_timeout} at $435/1{,}400$ frames ($21.75\,\text{s}$). Applying temporary Python \texttt{High} process priority and single-threaded BLAS (\texttt{OMP/OPENBLAS/MKL\_NUM\_THREADS=1}) without altering MPC parameters, $8\,\text{ms}$ budget, or camera settings reduced QP solve time to $2.33\,\text{ms}$ median ($7.45\,\text{ms}$ p95, $68$ budget rejections + $12$ dropouts) and recovered full $1{,}400$-frame ($70.0\,\text{s}$) completion, though observer full-loop p95 latency ($52.632\,\text{ms}$) remained above the $40.0\,\text{ms}$ gate.
+
+\section{Coordinate Transformation Verification and Course Alignment}
+During visual auditing of Fig.~3 in the main paper, a horizontal sign inversion was identified in the report-only BEV inset helper (\texttt{\_draw\_bev\_inset} in \texttt{report/figures/generate\_carla\_figure.py}), which plotted the right-handed ego lateral coordinate $y_{\mathrm{left}}$ directly onto a right-pointing horizontal axis while the chase-camera projection correctly rendered $+y_{\mathrm{left}}$ to the left ($u < 320$\,px). Shared dashboard renderers (\texttt{skia\_camera.py}, \texttt{skia\_bev.py}) were unaffected. Mapping $(x_{\mathrm{fwd}}, y_{\mathrm{left}}) \mapsto (-y_{\mathrm{left}}, x_{\mathrm{fwd}})$ resolved the parity mismatch and passed five offline synthetic geometry checks (straight centerline, left turn, right turn, ego CCW yaw rotation, and synthetic MPC prediction) as well as recorded CARLA frame verification at $t = 18.5$\,s. Table~\ref{tab:course_align} summarizes how the frozen system maps to ECE~276C course topics.
+
+\begin{table}[h]
+\centering
+\caption{ECE~276C Course-to-Research Alignment Summary}
+\label{tab:course_align}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lp{5.5cm}@{}}
+\toprule
+Course Topic & Verified System Role \\
+\midrule
+Kinematics \& $SE(2)$ (Lec.\ 1--3) & Planar ego-motion compensation and target-relative frame transforms. \\
+Trajectory Gen.\ (Lec.\ 4) & Triangle-area reduction, protected-prefix cubic splines, LQR feedforward. \\
+Visual Servoing (Lec.\ 7) & Analogy: object-level target-relative Cartesian feedback (no image Jacobian). \\
+Optimal Control / MPC (Lec.\ 9) & Baseline LQR+PI vs.\ 7-state LTV-MPC ($N_p=30$, rate/gap bounds, OSQP). \\
+Model Learning (Lec.\ 14--15) & RTSNet learns forward/backward gains inside a fixed linear CV model. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{IEEEtran}
+\bibliography{../references}
+
+\end{document}

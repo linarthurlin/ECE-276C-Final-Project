@@ -1,0 +1,43 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage[
+  hidelinks,
+  pdftitle={Learning-Based Trajectory Smoothing and Predictive Control for Autonomous Leader Following},
+  pdfauthor={Yih-Cherng Lin}
+]{hyperref}
+
+\input{notation}
+
+\title{Learning-Based Trajectory Smoothing and Predictive Control for Autonomous Leader Following}
+
+\author{
+  \IEEEauthorblockN{Yih-Cherng Lin}
+  \IEEEauthorblockA{Department of Electrical and Computer Engineering\\
+  University of California, San Diego}
+}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+
+\begin{IEEEkeywords}
+Leader following, fixed-lag smoothing, RTSNet, linear time-varying MPC, CARLA simulator.
+\end{IEEEkeywords}
+
+\input{sections/introduction_background}
+\input{sections/methods}
+\input{sections/experimental_setup}
+\input{sections/results}
+\input{sections/discussion_conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

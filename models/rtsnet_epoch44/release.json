@@ -1,0 +1,13 @@
+{
+  "status": "QUALIFIED_FORMAL_OFFLINE",
+  "source_fit": "D:\\UCSD\\Lectures\\ECE 276C\\Project\\results\\training\\round2-formal-20261207T0330Z",
+  "files": {
+    "best.pt": "19a45075b8ceaf3714166ebbbf1306e4938af9f90511312e7791d694f1dcd5a7",
+    "checkpoint-validation.json": "841eb5f3ee498f151e49c936233313ab504bba1f53cd26699079355052cf5fdf",
+    "config.toml": "1d650a2c25934ef5e7db12588f899dce682706e4d420414e20b27dd105eb7d47",
+    "receipt.json": "100bf56eaebf1573a241dd7835f4ae2c62f0d05a87dfaa65b0e8732b8b43a994",
+    "rtsnet.pt": "19a45075b8ceaf3714166ebbbf1306e4938af9f90511312e7791d694f1dcd5a7",
+    "scored-checkpoint-validation.json": "601ef4cd56f9fa0f995380e39d355983b04499769c6e600cf2f1d1f65983a2ce"
+  },
+  "no_closed_loop_or_heldout_claim_yet": true
+}

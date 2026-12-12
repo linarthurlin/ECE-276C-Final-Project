@@ -1,0 +1,43 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+\input{../notation}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize\sffamily, >=Stealth]
+
+% Observed / smoothed support curve
+\draw[black!85, very thick] plot[smooth, tension=0.7] coordinates {(0.4,0.4) (1.8,0.75) (3.4,1.35) (4.9,1.95) (6.0,2.22)};
+\fill[black] (0.4,0.4) circle (1.4pt) node[below, font=\tiny]{$\smin$};
+\fill[black] (6.0,2.22) circle (1.4pt) node[above left, font=\tiny]{$\smax$};
+
+% Out-of-support boundary tangent clamp
+\draw[black!50, densely dashed, thick] (6.0,2.22) -- (7.8,2.60) node[right, font=\tiny, align=left]{Clamped tangent\\($\bar{s}_k > \smax$)};
+
+% Ego at k=0
+\begin{scope}[shift={(1.5,0.95)}, rotate=20]
+  \draw[fill=black!15, draw=black, thick, rounded corners=1.2pt] (-0.42,-0.20) rectangle (0.42,0.20);
+  \fill[black] (0,0) circle (1.2pt);
+\end{scope}
+\node[above left, font=\tiny] at (1.4,1.18) {$\xmpc_0$};
+
+% Predicted ego trajectory over N_p = 30
+\draw[black!90, thick, densely dotted, ->] plot[smooth, tension=0.7] coordinates {(1.5,0.95) (2.4,1.15) (3.3,1.42) (4.2,1.76) (5.0,2.04)};
+\foreach \x/\y in {2.4/1.15, 3.3/1.42, 4.2/1.76, 5.0/2.04} {
+  \fill[black!85] (\x,\y) circle (1.1pt);
+}
+\node[above left, font=\tiny] at (3.95,1.88) {Predicted $\xmpc_{1:\Np}$ ($\Tp = 1.50\,\text{s}$)};
+\node[above, font=\tiny] at (5.0,2.14) {$\xmpc_{\Np}$};
+
+% Leader ahead of s_max
+\begin{scope}[shift={(7.0,2.44)}, rotate=12]
+  \draw[fill=black!28, draw=black, thick, rounded corners=1.2pt] (-0.45,-0.22) rectangle (0.45,0.22);
+  \fill[black] (0,0) circle (1.2pt);
+\end{scope}
+\node[below right, font=\tiny] at (6.95,2.16) {Leader ($\hat{v}_\lead$)};
+
+% Safety barrier annotation
+\draw[<->, black!75] (5.35,1.98) -- (6.50,2.24) node[midway, below, sloped, font=\tiny]{$g_k - \taubrake v_k + \epsilon_k \ge \gfloor$};
+
+\end{tikzpicture}
+\end{document}

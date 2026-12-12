@@ -1,0 +1,110 @@
+{
+  "numeric_cross_arm": {
+    "scenario_hash_match": {
+      "status": "PASS",
+      "observed": [
+        "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956",
+        "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956",
+        "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956",
+        "ee93f3caff4ea5c22713d749765ea7dd8d48dd04bc815c2c93342944e4dbacb3",
+        "ee93f3caff4ea5c22713d749765ea7dd8d48dd04bc815c2c93342944e4dbacb3",
+        "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956"
+      ],
+      "required": "same method-independent scenario hash across at least two arms",
+      "reason": "cross-round policy delta allowed; configuration_hash, route_sha256, and pre_roll_stream_hash match"
+    },
+    "pre_roll_stream_match": {
+      "status": "PASS",
+      "observed": [
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d"
+      ],
+      "required": "same physical and measurement pre-roll stream across at least two arms",
+      "reason": "criterion met"
+    },
+    "cross_round_fairness": {
+      "status": "PASS",
+      "observed": {
+        "configuration_hash": "c32e80fbfe077f00c6e4107ff646dea99323e772950d737135867c49f0b1bcbe",
+        "route_sha256": "618bb9fc019353f9ae3e6a4f23d3d722beb84e182f2ef3eb085e983b8e4abefc",
+        "pre_roll_stream_hash": "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d"
+      },
+      "required": "configuration_hash, route_sha256, and pre_roll_stream_hash match across rounds",
+      "reason": "criterion met"
+    }
+  },
+  "observer_cross_arm": {
+    "scenario_hash_match": {
+      "status": "PASS",
+      "observed": [
+        "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956",
+        "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956",
+        "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956",
+        "ee93f3caff4ea5c22713d749765ea7dd8d48dd04bc815c2c93342944e4dbacb3",
+        "ee93f3caff4ea5c22713d749765ea7dd8d48dd04bc815c2c93342944e4dbacb3",
+        "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956"
+      ],
+      "required": "same method-independent scenario hash across at least two arms",
+      "reason": "cross-round policy delta allowed; configuration_hash, route_sha256, and pre_roll_stream_hash match"
+    },
+    "pre_roll_stream_match": {
+      "status": "PASS",
+      "observed": [
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+        "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d"
+      ],
+      "required": "same physical and measurement pre-roll stream across at least two arms",
+      "reason": "criterion met"
+    },
+    "cross_round_fairness": {
+      "status": "PASS",
+      "observed": {
+        "configuration_hash": "c32e80fbfe077f00c6e4107ff646dea99323e772950d737135867c49f0b1bcbe",
+        "route_sha256": "618bb9fc019353f9ae3e6a4f23d3d722beb84e182f2ef3eb085e983b8e4abefc",
+        "pre_roll_stream_hash": "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d"
+      },
+      "required": "configuration_hash, route_sha256, and pre_roll_stream_hash match across rounds",
+      "reason": "criterion met"
+    }
+  },
+  "configuration_hashes": {
+    "baseline": "c32e80fbfe077f00c6e4107ff646dea99323e772950d737135867c49f0b1bcbe",
+    "classical_rts": "c32e80fbfe077f00c6e4107ff646dea99323e772950d737135867c49f0b1bcbe",
+    "rtsnet_history": "c32e80fbfe077f00c6e4107ff646dea99323e772950d737135867c49f0b1bcbe",
+    "raw_ltv_mpc": "c32e80fbfe077f00c6e4107ff646dea99323e772950d737135867c49f0b1bcbe",
+    "classical_rts_ltv_mpc": "c32e80fbfe077f00c6e4107ff646dea99323e772950d737135867c49f0b1bcbe",
+    "rtsnet_ltv_mpc": "c32e80fbfe077f00c6e4107ff646dea99323e772950d737135867c49f0b1bcbe"
+  },
+  "route_sha256s": {
+    "baseline": "618bb9fc019353f9ae3e6a4f23d3d722beb84e182f2ef3eb085e983b8e4abefc",
+    "classical_rts": "618bb9fc019353f9ae3e6a4f23d3d722beb84e182f2ef3eb085e983b8e4abefc",
+    "rtsnet_history": "618bb9fc019353f9ae3e6a4f23d3d722beb84e182f2ef3eb085e983b8e4abefc",
+    "raw_ltv_mpc": "618bb9fc019353f9ae3e6a4f23d3d722beb84e182f2ef3eb085e983b8e4abefc",
+    "classical_rts_ltv_mpc": "618bb9fc019353f9ae3e6a4f23d3d722beb84e182f2ef3eb085e983b8e4abefc",
+    "rtsnet_ltv_mpc": "618bb9fc019353f9ae3e6a4f23d3d722beb84e182f2ef3eb085e983b8e4abefc"
+  },
+  "pre_roll_stream_hashes": {
+    "baseline": "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+    "classical_rts": "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+    "rtsnet_history": "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+    "raw_ltv_mpc": "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+    "classical_rts_ltv_mpc": "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d",
+    "rtsnet_ltv_mpc": "039826c73651d20a832a951064f869fd525052dca7175db7f0dcc59a2aca208d"
+  },
+  "parity_hashes": {
+    "baseline": "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956",
+    "classical_rts": "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956",
+    "rtsnet_history": "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956",
+    "raw_ltv_mpc": "ee93f3caff4ea5c22713d749765ea7dd8d48dd04bc815c2c93342944e4dbacb3",
+    "classical_rts_ltv_mpc": "ee93f3caff4ea5c22713d749765ea7dd8d48dd04bc815c2c93342944e4dbacb3",
+    "rtsnet_ltv_mpc": "da7a81bec204d569e69cdd355112d9ba64c9d259decbc1c94ba22923c9eec956"
+  }
+}

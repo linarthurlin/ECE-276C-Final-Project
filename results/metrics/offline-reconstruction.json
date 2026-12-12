@@ -1,0 +1,39 @@
+{
+  "dataset_version": "round2-formal-20261207T0330Z",
+  "physical_sources": {
+    "train": 20,
+    "validation": 10,
+    "independent_geometric_components": {
+      "train": 9,
+      "validation": 6
+    }
+  },
+  "noise_augmented_streams": {
+    "train": 60,
+    "validation": 30,
+    "rows_total": 60720
+  },
+  "architecture": "RTSNet-1-cv-xy-v1",
+  "training": {
+    "epochs_budget": 75,
+    "patience": 10,
+    "completed_epochs": 54,
+    "best_epoch": 44,
+    "seed": 276,
+    "learning_rate": 0.0001,
+    "lag_seconds": 1.0,
+    "wall_seconds": 16121.156089299999,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "checkpoint": {
+    "path": "checkpoints/rtsnet/round2-formal-20261207T0330Z/rtsnet.pt",
+    "sha256": "19a45075b8ceaf3714166ebbbf1306e4938af9f90511312e7791d694f1dcd5a7",
+    "release_status": "QUALIFIED_FORMAL_OFFLINE"
+  },
+  "validation_common_observed_support_count": 18532,
+  "historical_position_rmse_m": {
+    "raw_history": 0.3054956993,
+    "classical_rts": 0.2167440801858902,
+    "rtsnet_epoch44": 0.15827056765556335
+  }
+}

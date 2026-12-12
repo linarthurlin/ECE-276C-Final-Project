@@ -1,0 +1,22 @@
+pair,lqr_method,mpc_method,metric,lqr_value,mpc_value,delta_mpc_minus_lqr,pct_change
+A -> D (Raw History),baseline,raw_ltv_mpc,true_leader_path_rmse_m,0.13611492330738031,0.14428934440863134,0.008174421101251023,6.005528932923254
+A -> D (Raw History),baseline,raw_ltv_mpc,projected_gap_rmse_m,3.078249266435104,2.869916273346819,-0.20833299308828535,-6.767905229765689
+A -> D (Raw History),baseline,raw_ltv_mpc,steering_rate_rms_radps,1.3742667029046978,0.10575222389251578,-1.268514479012182,-92.30482528107578
+A -> D (Raw History),baseline,raw_ltv_mpc,measured_jerk_rms_mps3,14.450982839128196,15.040694493209978,0.5897116540817819,4.080771949192615
+A -> D (Raw History),baseline,raw_ltv_mpc,minimum_physical_clearance_m,5.19045865783689,7.518070338796318,2.3276116809594276,44.84404624714713
+A -> D (Raw History),baseline,raw_ltv_mpc,computation_latency_p95_ms,14.161865005735304,12.738325004465876,-1.4235400012694281,-10.051924663121135
+A -> D (Raw History),baseline,raw_ltv_mpc,fallback_frames,12,13,1,8.333333333333334
+B -> E (Classical RTS),classical_rts,classical_rts_ltv_mpc,true_leader_path_rmse_m,0.1335127488724558,0.1194590958848906,-0.014053652987565182,-10.526075679102812
+B -> E (Classical RTS),classical_rts,classical_rts_ltv_mpc,projected_gap_rmse_m,3.227949890888549,2.7733051514474663,-0.45464473944108263,-14.084628163665014
+B -> E (Classical RTS),classical_rts,classical_rts_ltv_mpc,steering_rate_rms_radps,1.4502519437970123,0.03888636711029585,-1.4113655766867164,-97.31864747524594
+B -> E (Classical RTS),classical_rts,classical_rts_ltv_mpc,measured_jerk_rms_mps3,14.428411577655536,16.098949578652167,1.6705380009966309,11.578114416861371
+B -> E (Classical RTS),classical_rts,classical_rts_ltv_mpc,minimum_physical_clearance_m,5.307868958353624,7.618529572699398,2.3106606143457737,43.53273663075673
+B -> E (Classical RTS),classical_rts,classical_rts_ltv_mpc,computation_latency_p95_ms,6.674334948183969,11.784279975108802,5.109945026924834,76.56111158034116
+B -> E (Classical RTS),classical_rts,classical_rts_ltv_mpc,fallback_frames,12,13,1,8.333333333333334
+C -> F (RTSNet Epoch 44),rtsnet_history,rtsnet_ltv_mpc,true_leader_path_rmse_m,0.2561851013434008,0.24750808848725733,-0.008677012856143446,-3.3870091627664287
+C -> F (RTSNet Epoch 44),rtsnet_history,rtsnet_ltv_mpc,projected_gap_rmse_m,3.17420648922342,2.7767981014649186,-0.3974083877585013,-12.519928653278274
+C -> F (RTSNet Epoch 44),rtsnet_history,rtsnet_ltv_mpc,steering_rate_rms_radps,1.4443839942249814,0.04073857140489921,-1.4036454228200823,-97.17951932673152
+C -> F (RTSNet Epoch 44),rtsnet_history,rtsnet_ltv_mpc,measured_jerk_rms_mps3,14.229390367942436,14.573915092152465,0.34452472421002867,2.4212191478435545
+C -> F (RTSNet Epoch 44),rtsnet_history,rtsnet_ltv_mpc,minimum_physical_clearance_m,5.258438108472898,7.600944346679873,2.3425062382069752,44.5475669749256
+C -> F (RTSNet Epoch 44),rtsnet_history,rtsnet_ltv_mpc,computation_latency_p95_ms,10.814390040468425,18.26916999416426,7.454779953695834,68.93389202534192
+C -> F (RTSNet Epoch 44),rtsnet_history,rtsnet_ltv_mpc,fallback_frames,12,13,1,8.333333333333334

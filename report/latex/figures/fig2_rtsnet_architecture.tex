@@ -1,0 +1,54 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+
+\definecolor{cModel}{HTML}{F3F4F6}
+\definecolor{cCov}{HTML}{E6F4F1}
+\definecolor{cGRU}{HTML}{FDF0EA}
+\definecolor{bCov}{HTML}{1F7A6E}
+\definecolor{bGRU}{HTML}{C8553D}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\scriptsize\sffamily,
+  >=Stealth,
+  blk/.style={draw=black!75, fill=cModel, rounded corners=2pt, minimum height=7.2mm, minimum width=22mm, align=center, inner sep=3.2pt, line width=0.55pt},
+  cov/.style={blk, draw=bCov, fill=cCov, line width=0.75pt},
+  gru/.style={blk, draw=bGRU, fill=cGRU, line width=0.75pt},
+  lbl/.style={font=\tiny\sffamily, text=black!75}
+]
+
+% Panel (a): Classical Fixed-Lag RTS
+\node[font=\scriptsize\bfseries] (titleA) {(a) Classical Fixed-Lag RTS (Analytical Covariance Gains)};
+\node[blk, below=2.5mm of titleA, xshift=-31mm] (aMeas) {Noisy Relative\\Measurements};
+\node[cov, right=5.5mm of aMeas] (aFwd) {Forward Kalman\\Filtering};
+\node[cov, right=5.5mm of aFwd] (aBwd) {Backward RTS\\Smoothing};
+\node[blk, right=5.5mm of aBwd] (aOut) {Smoothed\\History};
+
+\draw[->] (aMeas) -- (aFwd);
+\draw[->] (aFwd) -- (aBwd);
+\draw[->] (aBwd) -- (aOut);
+\node[lbl, below=1.5mm of aFwd, xshift=13mm, text=bCov] (aNote) {Analytical noise covariances ($\mathbf{Q}, \mathbf{R}$) drive Kalman \& RTS gains};
+
+% Panel (b): Causal Fixed-Lag RTSNet
+\node[font=\scriptsize\bfseries, below=14.5mm of titleA] (titleB) {(b) Causal Fixed-Lag RTSNet (Learned Gains + Shared Model)};
+\node[blk, below=2.5mm of titleB, xshift=-31mm] (bMeas) {Noisy Relative\\Measurements};
+\node[gru, right=5.5mm of bMeas] (bFwd) {Model-Based\\Forward Filtering};
+\node[gru, right=5.5mm of bFwd] (bBwd) {Model-Based\\Backward Smoothing};
+\node[blk, right=5.5mm of bBwd] (bOut) {Smoothed\\History};
+
+\draw[->] (bMeas) -- (bFwd);
+\draw[->] (bFwd) -- (bBwd);
+\draw[->] (bBwd) -- (bOut);
+\node[lbl, below=1.5mm of bFwd] (bNote1) {\textcolor{bGRU}{Forward GRU} learns filter gain};
+\node[lbl, below=1.5mm of bBwd] (bNote2) {\textcolor{bGRU}{Backward GRU} learns smoother gain};
+
+% Causal Fixed-Lag Timeline at bottom
+\node[draw=black!60, fill=cModel, rounded corners=1.5pt, below=11.0mm of bFwd, xshift=-10mm, minimum width=25mm, minimum height=5.0mm, align=center, font=\tiny\sffamily] (tlPast) {Committed Prefix\\(Immutable)};
+\node[draw=bCov, fill=cCov, rounded corners=1.5pt, right=0.5mm of tlPast, minimum width=36mm, minimum height=5.0mm, align=center, font=\tiny\sffamily] (tlLag) {Causal Lag Window\\Forward $\rightarrow$ / Backward $\leftarrow$};
+\node[draw=black!40, fill=white, densely dashed, rounded corners=1.5pt, right=0.5mm of tlLag, minimum width=24mm, minimum height=5.0mm, align=center, font=\tiny\sffamily, text=black!60] (tlFut) {Future ($> t_k$)\\Unobserved};
+
+\draw[->, thick, bGRU] ([yshift=3.8mm]tlLag.north east) -- node[pos=0.35, right, font=\tiny\bfseries, text=bGRU] {$t_k$} (tlLag.north east);
+
+\end{tikzpicture}
+\end{document}

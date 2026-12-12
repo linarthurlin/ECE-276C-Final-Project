@@ -1,0 +1,35 @@
+# Centralized Visual Design & Layout Configuration
+
+[video]
+default_resolution = "2560x1440"
+default_fps = 10
+codec = "libx264"
+pixel_format = "yuv420p"
+crf = 18
+preset = "medium"
+
+[bev]
+forward_range_m = 20.0
+backward_range_m = 6.0
+lateral_half_range_m = 8.0
+grid_spacing_m = 10.0
+vehicle_length_m = 4.10
+vehicle_width_m = 1.80
+wheelbase_m = 2.875
+
+[third_person_camera]
+enabled = true
+relative_x = -9.5
+relative_y = 0.0
+relative_z = 5.5
+pitch = -20.0
+yaw = 0.0
+roll = 0.0
+fov = 90.0
+image_width = 1280
+image_height = 720
+jpeg_quality = 92
+
+[fonts]
+sans = ["Segoe UI", "Arial", "sans-serif"]
+mono = ["Consolas", "DejaVu Sans Mono", "monospace"]

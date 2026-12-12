@@ -1,0 +1,58 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+\input{../notation}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize\sffamily, >=Stealth]
+
+% Coordinate axes (ego_odometry_forward_left)
+\draw[->, black!60] (-0.4,0) -- (8.5,0) node[right] {$X$};
+\draw[->, black!60] (0,-0.4) -- (0,3.8) node[above] {$Y$};
+
+% Historical leader path (dashed) and reference spline (solid)
+\draw[black!45, thick, densely dashed] plot[smooth, tension=0.7] coordinates {(0.7,0.42) (2.3,0.78) (4.0,1.45) (5.7,2.25) (7.3,2.75)};
+\node[black!60, font=\tiny, above left] at (4.5,1.82) {True leader path};
+
+\draw[black!90, very thick] plot[smooth, tension=0.7] coordinates {(0.7,0.48) (2.3,0.84) (4.0,1.38) (5.7,2.18) (7.1,2.66)};
+\node[black!90, font=\tiny, above left] at (6.05,2.42) {Reference spline};
+
+% Noisy observations (circles)
+\foreach \x/\y in {1.1/0.60, 1.8/0.64, 2.7/1.05, 3.5/1.18, 4.6/1.75, 5.4/2.02, 6.4/2.56, 7.0/2.62} {
+  \draw[black!55, line width=0.5pt] (\x,\y) circle (1.1pt);
+}
+
+% Ego vehicle at (2.1, 1.18) heading 20 deg
+\begin{scope}[shift={(2.1,1.18)}, rotate=20]
+  \draw[fill=black!12, draw=black, thick, rounded corners=1.5pt] (-0.55,-0.25) rectangle (0.55,0.25);
+  \fill[black] (0,0) circle (1.2pt);
+  \draw[->, thick] (0,0) -- (0.85,0);
+  % 90-deg FOV cone (+-45 deg)
+  \draw[black!50, densely dotted, fill=black!4, fill opacity=0.35] (0,0) -- (45:4.9) arc[start angle=45, end angle=-45, radius=4.9] -- cycle;
+  \node[black!65, font=\tiny] at (33:3.7) {$90^\circ$ FOV};
+\end{scope}
+\node[above left, font=\tiny] at (1.85,1.48) {Ego ($\pose_\ego, \psiang_\ego$)};
+
+% Leader vehicle at (7.3, 2.75) heading 18 deg
+\begin{scope}[shift={(7.3,2.75)}, rotate=18]
+  \draw[fill=black!25, draw=black, thick, rounded corners=1.5pt] (-0.58,-0.27) rectangle (0.58,0.27);
+  \fill[black] (0,0) circle (1.2pt);
+  \draw[->, thick] (0,0) -- (0.85,0) node[right, font=\tiny]{$\vel_\lead$};
+\end{scope}
+\node[above, font=\tiny] at (7.3,3.12) {Leader ($\pose_\lead, \psiang_\lead$)};
+
+% Polar measurement (r, phi)
+\draw[->, black!75, thin] (2.1,1.18) -- (7.3,2.75) node[midway, above, sloped, font=\tiny]{$\rng, \brg$ ($\measrel$)};
+
+% Lateral error e_y from ego to spline
+\draw[<->, black!90, thick] (2.1,1.18) -- (2.28,0.84) node[midway, left, font=\tiny]{$\ey$};
+
+% Heading error e_psi
+\draw[->, black!70, thin] (2.28,0.84) -- ++(32:1.25);
+\node[font=\tiny] at (3.25,1.28) {$\epsi$};
+
+% Following bumper gap g along path (placed cleanly below)
+\draw[<->, black!85, thick] (2.68,0.92) to[bend right=20] node[below, sloped, font=\tiny]{Bumper gap $\gap$ (vs.\ $\gapref$)} (6.68,2.45);
+
+\end{tikzpicture}
+\end{document}

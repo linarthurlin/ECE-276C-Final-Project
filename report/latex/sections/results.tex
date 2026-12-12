@@ -1,0 +1,46 @@
+\subsection{Offline Reconstruction under Uncertainty (Q1)}
+On the $18{,}532$ common-support validation samples, classical fixed-lag RTS lowers historical position RMSE by $29.1\%$ vs.\ raw observations ($0.2167$\,m vs.\ $0.3055$\,m), and causal RTSNet lowers it by a further $27.0\%$ ($0.1583$\,m, $-48.2\%$ vs.\ raw), affirmatively answering \textbf{Q1}.
+
+\begin{table}[t]
+  \centering
+  \caption{Closed-Loop Six-Method Benchmark Results ($1{,}400$ Scoring Frames, Zero Collisions).}
+  \label{tab:main_results}
+  \scriptsize
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    \textbf{Method} & \textbf{Path} & \textbf{Gap} & \textbf{Steer\,Rate} & \textbf{Min\,Clr} & \textbf{Num\,p95} & \textbf{Obs\,p95} \\
+     & (m) & (m) & (rad/s) & (m) & (ms) & (ms) \\
+    \midrule
+    A: Raw ($0.8$\,s)+LQR & $0.1361$ & $3.0782$ & $1.3743$ & $5.190$ & $14.16$ & $15.70$ \\
+    B: RTS+LQR & $0.1335$ & $3.2279$ & $1.4503$ & $5.308$ & $6.67$ & $13.58$ \\
+    C: RTSNet+LQR & $0.2562$ & $3.1742$ & $1.4444$ & $5.258$ & $10.81$ & $39.49$ \\
+    \midrule
+    D: Raw ($1.0$\,s)+MPC & $0.1443$ & $2.8699$ & $0.1058$ & $7.518$ & $12.74$ & $37.58$ \\
+    E: RTS+MPC & $\mathbf{0.1195}$ & $\mathbf{2.7733}$ & $\mathbf{0.0389}$ & $\mathbf{7.619}$ & $11.78$ & $52.63^\dagger$ \\
+    F: RTSNet+MPC & $0.2475$ & $2.7768$ & $0.0407$ & $7.601$ & $18.27$ & $66.69^\dagger$ \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1pt}
+  {\footnotesize $^\dagger$Exceeds $40$\,ms p95 threshold only under dual-camera observer rendering (Method~E reports the recovered $1{,}400$-frame observer run).}
+\end{table}
+
+\subsection{Closed-Loop Estimation--Control Interaction (Q2)}
+In closed-loop CARLA evaluation (Table~\ref{tab:main_results}), all six methods complete $1{,}400$ frames with zero collisions. However, \textbf{Q2} is \emph{not} uniformly supported: although RTSNet achieves the lowest offline RMSE, \textbf{Classical RTS + LTV-MPC (Method~E)} achieves the best closed-loop tracking ($0.1195$\,m path RMSE, $2.7733$\,m gap RMSE, $0.0389$\,rad/s steering-rate RMS, $7.619$\,m min.\ clearance), while RTSNet Methods~C and~F incur higher path RMSE ($0.2562$\,m and $0.2475$\,m) than both raw and classical RTS. We hypothesize that because the protected-prefix spline freezes points once sealed behind $\sguard$, minor systematic errors in RTSNet's learned backward corrections under closed-loop state distribution shift become permanently committed into the tracking reference.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.90\textwidth]{figures/fig_carla_qualitative.png}
+  \caption{Coordinate-verified CARLA chase-camera and synchronized heading-up BEV inset comparison across all six methods (A--F) at $t = 18.5$\,s during the $90^\circ$ left turn. Method~A's $40$\,m tangent extrapolation projects ahead of the curved roadway, whereas Methods~B--F terminate at the protected-prefix support boundary. Methods~D--F overlay the 30-step LTV-MPC predicted ego trajectory.}
+  \label{fig:carla_qual}
+\end{figure*}
+
+\subsection{Constrained Predictive Control and Trade-offs (Q3)}
+Fig.~\ref{fig:carla_qual} compares all six methods at $t = 18.5$\,s during the $90^\circ$ left turn, with consistent left-turning geometry across both chase-camera projection and heading-up BEV insets. Fig.~\ref{fig:ablation_timelines} pairs each estimator across controllers (A vs.\ D, B vs.\ E, C vs.\ F). Supporting \textbf{Q3}, replacing LQR+CTH/PI with unified LTV-MPC cuts steering-rate RMS by $92.3\%$ (A$\to$D), $97.3\%$ (B$\to$E), and $97.2\%$ (C$\to$F), reduces gap RMSE from $3.08$--$3.23$\,m to $2.77$--$2.87$\,m, and increases minimum clearance by $2.31$--$2.34$\,m (with longitudinal jerk remaining comparable at $14.23$--$16.10$\,m/s$^3$; paired jerk deltas are reported in the accompanying Technical Appendix). Note that A$\to$D combines the controller change with the $0.8$\,s tangent-extrapolated vs.\ $1.0$\,s protected-prefix policy change, whereas B$\to$E and C$\to$F isolate the controller. In headless numeric mode, all methods pass the $40$\,ms latency gate ($6.67$--$18.27$\,ms p95), whereas dual-camera observer rendering pushes E and F to $52.63$\,ms and $66.69$\,ms p95.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.84\columnwidth]{figures/fig_ablation_timelines.png}
+  \caption{Paired steering-command timelines comparing conventional LQR+CTH/PI (dashed) against unified LTV-MPC (solid) across raw, classical RTS, and RTSNet estimators.}
+  \label{fig:ablation_timelines}
+\end{figure}

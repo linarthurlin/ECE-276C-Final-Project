@@ -1,0 +1,27 @@
+{
+  "schema": "nestlinger-sideslip-calibration-v1",
+  "policy": "nestlinger_calibrated",
+  "coefficient_s2_per_m": 0.008860924533981622,
+  "geometry": {
+    "odometry_wheelbase_m": 2.5064858902,
+    "odometry_rear_axle_to_actor_origin_m": 1.2566728800279972,
+    "odometry_velocity_reference_x_m": 0.5038526754356885
+  },
+  "gyro_sampling": "preceding_interval_mean",
+  "status": "DEVELOPMENT",
+  "units": "s^2/m",
+  "fit_case": "ego-reference-forward-10",
+  "fit_increment_count": 373,
+  "fit_rule": "single analytic least squares; endpoint speed>=2m/s, abs(v*r)>=0.5m/s2",
+  "source": {
+    "study_metrics": "results/runs/ego-motion-convergence/20261206T091946Z-c73e0e/metrics.json",
+    "study_metrics_sha256": "d1a469fc37ad0d82cfa6da3e7fa334667cd251e75a1201d226cd4bc481278705",
+    "fit_telemetry_sha256": "ffd3c666b56e07efcf4d13cb9c563ce5ec653fc793fae217276af55309c84c1c"
+  },
+  "limitations": [
+    "Same-corridor development calibration, not independent heldout qualification",
+    "Effective P approximation, not exact CoG identification",
+    "No transient, bank, payload, tire or vehicle generalization claim",
+    "No following-system or current RTSNet release acceptance"
+  ]
+}

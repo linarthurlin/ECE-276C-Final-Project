@@ -1,0 +1,43 @@
+[project]
+name = "ece276c-final-project"
+version = "0.1.0"
+description = "Historical trajectory reconstruction under object-level sensor uncertainty in CARLA"
+requires-python = "==3.12.*"
+dependencies = [
+    "carla==0.9.16",
+    "numpy==1.26.4",
+    "opencv-python==4.10.0.84",
+    "scipy==1.14.1",
+    "osqp==0.6.7.post3",
+    "tomli>=2,<3",
+    "skia-python==144.1",
+    "PyYAML>=6,<7",
+    "imageio-ffmpeg==0.8.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "hypothesis>=6.170.27",
+    "matplotlib==3.9.2",
+    "pandas==2.2.3",
+    "pytest==8.3.3",
+    "ruff==0.9.10",
+]
+learning = [
+    "torch==2.4.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

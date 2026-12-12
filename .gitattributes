@@ -1,0 +1,2 @@
+# Preserve the exact SHA256-bound calibration bytes on Windows checkouts.
+configs/calibration/ego-motion.json text eol=lf

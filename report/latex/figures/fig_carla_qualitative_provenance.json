@@ -1,0 +1,104 @@
+{
+  "target_scoring_s": 18.5,
+  "coordinate_verification": {
+    "straight_and_lr_targets": {
+      "chase_u": [
+        320.0,
+        269.31,
+        370.69
+      ],
+      "bev_x_right": [
+        -0.0,
+        -2.0,
+        2.0
+      ]
+    },
+    "synthetic_tests_passed": true
+  },
+  "panels": [
+    {
+      "method_label": "Method A",
+      "method_id": "baseline",
+      "source_observer_dir": "results/runs/round4-integration/20261207-final/observer/baseline",
+      "third_person_file": "D:/UCSD/Lectures/ECE 276C/Project/results/runs/round4-integration/20261207-final/observer/baseline/third_person/003591.jpg",
+      "scoring_frame_index": 370,
+      "carla_frame": 3591,
+      "scoring_elapsed_s": 18.5,
+      "ego_speed_mps": 4.002,
+      "steer_cmd_rad": 0.1505,
+      "has_mpc_ego_plan": false,
+      "raw_obs_count": 370,
+      "supported_ref_count": 297
+    },
+    {
+      "method_label": "Method B",
+      "method_id": "classical_rts",
+      "source_observer_dir": "results/runs/round4-integration/20261207-final/observer/classical_rts",
+      "third_person_file": "D:/UCSD/Lectures/ECE 276C/Project/results/runs/round4-integration/20261207-final/observer/classical_rts/third_person/003592.jpg",
+      "scoring_frame_index": 370,
+      "carla_frame": 3592,
+      "scoring_elapsed_s": 18.5,
+      "ego_speed_mps": 3.984,
+      "steer_cmd_rad": 0.0975,
+      "has_mpc_ego_plan": false,
+      "raw_obs_count": 370,
+      "supported_ref_count": 396
+    },
+    {
+      "method_label": "Method C",
+      "method_id": "rtsnet_history",
+      "source_observer_dir": "results/runs/round4-integration/20261207-final/observer/rtsnet_history",
+      "third_person_file": "D:/UCSD/Lectures/ECE 276C/Project/results/runs/round4-integration/20261207-final/observer/rtsnet_history/third_person/003591.jpg",
+      "scoring_frame_index": 370,
+      "carla_frame": 3591,
+      "scoring_elapsed_s": 18.5,
+      "ego_speed_mps": 3.979,
+      "steer_cmd_rad": 0.0996,
+      "has_mpc_ego_plan": false,
+      "raw_obs_count": 370,
+      "supported_ref_count": 396
+    },
+    {
+      "method_label": "Method D",
+      "method_id": "raw_ltv_mpc",
+      "source_observer_dir": "results/runs/round5-six-method/20261208T0058Z-final/observer/raw_ltv_mpc",
+      "third_person_file": "D:/UCSD/Lectures/ECE 276C/Project/results/runs/round5-six-method/20261208T0058Z-final/observer/raw_ltv_mpc/third_person/003591.jpg",
+      "scoring_frame_index": 370,
+      "carla_frame": 3591,
+      "scoring_elapsed_s": 18.5,
+      "ego_speed_mps": 4.016,
+      "steer_cmd_rad": 0.0662,
+      "has_mpc_ego_plan": true,
+      "raw_obs_count": 358,
+      "supported_ref_count": 396
+    },
+    {
+      "method_label": "Method E",
+      "method_id": "classical_rts_ltv_mpc",
+      "source_observer_dir": "results/runs/round5-six-method/20261208T0058Z-final/observer-recovered/classical_rts_ltv_mpc",
+      "third_person_file": "D:/UCSD/Lectures/ECE 276C/Project/results/runs/round5-six-method/20261208T0058Z-final/observer-recovered/classical_rts_ltv_mpc/third_person/003590.jpg",
+      "scoring_frame_index": 370,
+      "carla_frame": 3590,
+      "scoring_elapsed_s": 18.5,
+      "ego_speed_mps": 3.956,
+      "steer_cmd_rad": 0.0592,
+      "has_mpc_ego_plan": true,
+      "raw_obs_count": 369,
+      "supported_ref_count": 396
+    },
+    {
+      "method_label": "Method F",
+      "method_id": "rtsnet_ltv_mpc",
+      "source_observer_dir": "results/runs/round4-integration/20261207-final/observer/rtsnet_ltv_mpc",
+      "third_person_file": "D:/UCSD/Lectures/ECE 276C/Project/results/runs/round4-integration/20261207-final/observer/rtsnet_ltv_mpc/third_person/003591.jpg",
+      "scoring_frame_index": 370,
+      "carla_frame": 3591,
+      "scoring_elapsed_s": 18.5,
+      "ego_speed_mps": 3.973,
+      "steer_cmd_rad": 0.0676,
+      "has_mpc_ego_plan": true,
+      "raw_obs_count": 366,
+      "supported_ref_count": 396
+    }
+  ]
+}

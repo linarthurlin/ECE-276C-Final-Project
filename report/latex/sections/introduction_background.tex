@@ -1,0 +1,25 @@
+\section{Introduction and Background}
+\label{sec:intro}
+
+Perception-driven robotic motion control requires converting noisy target-relative measurements into dynamically feasible steering and acceleration commands for a nonholonomic mobile robot. In autonomous leader following without vehicle-to-vehicle links~\cite{nestlinger2022leader,genser2021intelligent}, an ego robot observes a leader's relative range and bearing, compensates for planar $SE(2)$ ego motion, reconstructs the historical path as a task-space reference, and regulates tracking errors. Analogous to position-based visual servoing~\cite{chaumette2006visual}---where object-level relative spatial perception drives closed-loop motion commands---tracking behavior and robustness depend directly on how measurement uncertainty propagates through trajectory generation to the controller.
+
+In the literature baseline~\cite{nestlinger2022leader} (Method~A), raw ego-compensated observations are thinned and interpolated by cubic splines, and tracking is decoupled into infinite-horizon lateral LQR feedback and longitudinal constant-time-headway PI (CTH/PI) regulation~\cite{rajamani2012vehicle}. Because lateral feedback differentiates spline geometry for heading and curvature, decimeter-level sensor jitter induces steering chatter, while unconstrained LQR/PI lacks lookahead actuator-rate regularization.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig1_architecture.pdf}
+  \caption{Closed-loop robotic motion control architecture ($3\times 2$ comparative study, Methods~A--F). All methods share the nonholonomic plant, Mobileye-inspired virtual object sensor, $SE(2)$ ego-motion compensation, leader speed filter, and safety guard. Method~A uses a $0.8$\,s tangent-extrapolated spline, whereas Methods~B--F enforce a $1.0$\,s protected-prefix spline.}
+  \label{fig:architecture}
+\end{figure}
+
+To address these limitations within a model-based robotics framework, we augment the baseline along two axes (Fig.~\ref{fig:architecture}):
+\begin{enumerate}
+  \item \textbf{State Estimation under Uncertainty:} Replacing raw observations with causal fixed-lag smoothing---either analytical Rauch--Tung--Striebel (RTS) smoothing~\cite{rauch1965maximum} (Methods~B, E) or learning-augmented RTSNet~\cite{revach2023rtsnet} (Methods~C, F), which retains linear state-space dynamics while learning forward/backward gains via recurrent networks.
+  \item \textbf{Constrained Optimal Control:} Replacing decoupled LQR+CTH/PI (Methods~A--C) with a unified finite-horizon linear time-varying MPC (LTV-MPC)~\cite{falcone2007predictive,borrelli2017predictive} (Methods~D--F) that enforces steering, steering-rate, acceleration, and gap constraints.
+\end{enumerate}
+
+Using CARLA~\cite{dosovitskiy2017carla} as our physics validation testbed under a common object-level perception stream, we evaluate three research questions:
+(\textbf{Q1}) Does fixed-lag smoothing improve historical trajectory reconstruction under noisy polar sensing?
+(\textbf{Q2}) Does improved reconstruction accuracy translate into superior closed-loop path tracking?
+(\textbf{Q3}) Does constrained LTV-MPC improve steering smoothness and spacing regulation over conventional LQR+CTH/PI?
+Our contributions are: (i)~a strictly causal fixed-lag adaptation of RTSNet paired with an immutable protected-prefix spline architecture; (ii)~a controlled six-method comparative evaluation across estimation and predictive control strategies; and (iii)~empirical evidence that offline smoothing gains do not monotonically predict closed-loop tracking under causal prefix commitment, whereas LTV-MPC dominates actuator smoothness across all estimators.

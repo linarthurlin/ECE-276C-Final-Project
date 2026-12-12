@@ -1,0 +1,11 @@
+\section{Discussion and Conclusion}
+\label{sec:conclusion}
+
+Returning to our core research questions on robotic motion control under uncertain polar observations:
+\begin{enumerate}
+  \item \textbf{Estimation vs.\ Closed-Loop Tracking (Q1, Q2):} Both analytical RTS and learned RTSNet substantially improve offline historical reconstruction ($-29.1\%$ and $-48.2\%$ RMSE vs.\ raw), yet better open-loop accuracy does not automatically yield better closed-loop tracking. Under causal fixed-lag prefix sealing, classical RTS + LTV-MPC (Method~E) achieves the lowest path and gap errors, highlighting the coupling between estimator dynamics and downstream spline commitment.
+  \item \textbf{Predictive Control Authority (Q3):} Unified LTV-MPC reduces steering-rate RMS by over $92\%$ and increases clearance by $2.31$--$2.34$\,m across every estimator by enforcing actuator-rate bounds over a receding horizon, directly absorbing residual spline curvature jitter.
+  \item \textbf{System Trade-offs and Limitations:} Desktop numeric pass ($6.67$--$18.27$\,ms p95) does not guarantee embedded real-time headroom when perception rendering competes for CPU resources (observer E/F p95 $>40$\,ms). Additionally, closed-loop results reflect a single paired realization on one $70$\,s \texttt{Town10HD} route under synthetic polar noise, and A$\to$D conflates controller and publication-policy changes.
+\end{enumerate}
+
+\textbf{Future Work:} Future work will focus on deploying the proposed framework in an interactive, real-time CARLA environment with continuous online sensing, trajectory reconstruction, and closed-loop vehicle control. Extended testing across diverse road geometries, leader maneuvers, and sensing conditions will evaluate tracking robustness, computational efficiency, and real-time performance under concurrent perception and visualization workloads.

@@ -1,0 +1,55 @@
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Shared Visual Object Sensor and Robot Kinematics}
+Operating in a right-handed planar $SE(2)$ odometry frame (a planar specialization of $SE(3)$ rigid-body transformations with $X$ forward, $Y$ left, and counterclockwise heading $\psiang$), the ego mobile robot follows a kinematic bicycle model with wheelbase $\wb = 2.506$\,m and calibrated sideslip $\slip_k = \arctan(\calcoeff \vel_{\ego,k}^2 \steer_{\ego,k})$~\cite{nestlinger2022leader}. Rather than running raw RGB object detection, all six methods share a Mobileye-inspired virtual object sensor~\cite{nestlinger2022leader,genser2021intelligent} that abstracts camera-like object perception into $20$\,Hz ($\Delta t = 0.05$\,s) relative spatial measurements, providing a common perception-to-control interface analogous to object-level position-based visual servoing~\cite{chaumette2006visual}.
+
+At the simulation-side sensor boundary, relative actor coordinates $(s_{x,k}, s_{y,k})$ yield ideal range $r_k = \sqrt{s_{x,k}^2 + s_{y,k}^2}$ and bearing $\phi_k = \operatorname{atan2}(s_{y,k}, s_{x,k})$. An observation is marked valid only when $r_k \in [0.5, 150.0]$\,m, $|\phi_k| \le 45^\circ$ ($90^\circ$ horizontal FOV), and a Bernoulli dropout draw ($p_{\mathrm{drop}} = 0.01$) does not drop the slot. To model temporally correlated uncertainty, latent polar noise evolves as $\mathbf{w}_k = \rho_k \mathbf{w}_{k-1} + \sqrt{1 - \rho_k^2}\,\boldsymbol{\eta}_k$ ($\boldsymbol{\eta}_k \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_2)$, $\rho_k = \rho_{\mathrm{ref}}^{\Delta t_k / T_{\mathrm{ref}}}$) at every slot, producing range-dependent biased readings:
+\begin{align}
+  \tilde{r}_k &= (1 + b_r) r_k + (\sigma_{r,0} + \sigma_{r,1} r_k) w_{r,k}, \\
+  \tilde{\phi}_k &= \phi_k + b_\phi + \sigma_\phi w_{\phi,k},
+\end{align}
+yielding $\measrel[k] = [\tilde{r}_k \cos\tilde{\phi}_k,\; \tilde{r}_k \sin\tilde{\phi}_k]^\top$ with zero configured sensor delay ($\mathrm{latency}=0.0$\,s), though controller solve and runtime loop latencies remain non-zero. While simulator actor poses generate ideal polar geometry inside the sensor boundary (and serve offline evaluation), the runtime controller receives only $\measrel[k]$, validity/track tokens, and permitted ego telemetry---never ground-truth leader world poses, future trajectories, or map routes.
+
+Ego velocity and interval-mean yaw rate $\avgyawrate_{\ego,k}$ are integrated at calibrated reference point $\xP$ to update dead-reckoned ego pose $(\pose_{\ego,k}, \hat{\psiang}_{\ego,k})$. Planar homogeneous transformation maps $\measrel[k]$ into the odometry frame:
+\begin{equation}
+  \meascomp_k = \pose_{\ego,k} + \mathbf{R}_{\mathrm{rot}}(\hat{\psiang}_{\ego,k})\,\measrel[k],
+\end{equation}
+where $\mathbf{R}_{\mathrm{rot}}(\cdot) \in SO(2)$. A shared causal constant-velocity (CV) Kalman filter estimates leader speed $\hat{v}_{\lead,k}$ from $\meascomp_k$ for longitudinal spacing across all six methods.
+
+\subsection{Historical Trajectory Reconstruction}
+To smooth target history causally, Methods~B/E (Classical RTS) and C/F (RTSNet) run over a sliding lag window $[t_k - \Tlag, t_k]$ ($\Tlag = 1.0$\,s, $20$ samples) using a 4-state CV vector $\xest_i = [p_{x,i}, p_{y,i}, v_{x,i}, v_{y,i}]^\top$ with linear transition $\xpred_i = \Fmat\xfilt_{i-1}$ and position observation $\meascomp_i = \Hmat\xest_i + \mathbf{v}_i$.
+
+\textbf{Classical Fixed-Lag RTS (Methods~B, E):} Following~\cite{rauch1965maximum}, a forward Kalman filter computes analytical covariance-driven gains $\Kkal[i]$ and filtered states $\xfilt_i = \xpred_i + \Kkal[i](\meascomp_i - \Hmat\xpred_i)$, and a backward pass refines states within $[t_k - \Tlag, t_k]$ via
+\begin{align}
+  \Grts[i] &= \Pcov_i \Fmat^\top (\Ppred_{i+1})^{-1}, \\
+  \xsmooth_{i|k} &= \xfilt_i + \Grts[i]\big(\xsmooth_{i+1|k} - \xpred_{i+1}\big), \quad \xsmooth_{k|k} = \xfilt_k.
+\end{align}
+
+\textbf{Causal Fixed-Lag RTSNet (Methods~C, F):} Adapting~\cite{revach2023rtsnet} within a model-based architecture (Fig.~\ref{fig:rtsnet}), we preserve the known CV dynamics and innovation structure while replacing covariance-driven gains with learned GRU modules $\Knet(\mathbf{f}_{1:4,i})$ and $\Gnet(\mathbf{b}_{1:3,i})$:
+\begin{align}
+  \xfilt_i &= \xpred_i + \Knet(\mathbf{f}_{1:4,i})\big(\meascomp_i - \Hmat\xpred_i\big), \\
+  \xsmooth_{i|k} &= \xfilt_i + \Gnet(\mathbf{b}_{1:3,i})\big(\xsmooth_{i+1|k} - \xpred_{i+1}\big).
+\end{align}
+Here $\mathbf{f}_{1:4,i}$ and $\mathbf{b}_{1:3,i}$ encode normalized observation differences, innovations, and state updates (defined in the accompanying Technical Appendix). Strict causality is enforced: no observations beyond $t_k$ are used, and GRU hidden states reset on odometry-epoch or reacquisition boundaries.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig2_rtsnet_architecture.pdf}
+  \caption{Conceptual comparison of (a)~analytical covariance-driven fixed-lag RTS~\cite{rauch1965maximum} and (b)~causal fixed-lag RTSNet~\cite{revach2023rtsnet}, which preserves the shared CV state-space model while learning forward and backward gains via GRUs over the causal lag window.}
+  \label{fig:rtsnet}
+\end{figure}
+
+\subsection{Reference Trajectory Generation}
+Reconstructed points are thinned by triangle-area reduction~\cite{nestlinger2022leader} and interpolated via arc-length cubic splines. Baseline Method~A retains a $0.8$\,s raw buffer with $40$\,m tangent extrapolation ahead of the last observation. Methods~B--F enforce a $1.0$\,s \emph{protected-prefix} publication policy: points behind guard station $\sguard$ (sealed once $\Delta s_{\mathrm{seal}} \ge 4.5$\,m of support lies ahead) form an immutable prefix, while only the trailing tail ($s > \sguard$) updates with new backward-smoothed estimates.
+
+\subsection{Motion Control: LQR+CTH/PI vs. Unified LTV-MPC}
+\textbf{Conventional LQR+CTH/PI (Methods~A, B, C):} Following~\cite{nestlinger2022leader,rajamani2012vehicle}, lateral steering combines steady-state LQR feedback on lateral error $\ey$, heading error $\epsi$, yaw rate, and steering state with spline curvature feedforward. Longitudinal acceleration uses a CTH/PI law regulating bumper gap $\gap$ toward $\gapref = \max(\gapmin, \Th \hat{v}_\lead)$ ($\gapmin = 5.0$\,m, $\Th = 2.0$\,s).
+
+\textbf{Unified LTV-MPC (Methods~D, E, F):} Following~\cite{falcone2007predictive,borrelli2017predictive}, we formulate a 7-state discrete LTV-MPC in odometry coordinates over horizon $\Np = 30$ ($\dt = 0.05$\,s) with state $\xmpc_j = [\px_j, \py_j, \psiang_j, \vel_j, \acc_j, \steer_j, \gap_j]^\top$ (including first-order actuator lags) and control $\umpc_j = [\acc_{\mathrm{cmd},j}, \steer_{\mathrm{cmd},j}]^\top$:
+\begin{align}
+  \min_{\{\xmpc_j, \umpc_j, \epsilon_j, s_{v,j}\}} &\; \sum_{j=0}^{\Np-1} \!\Big( \|\mathbf{e}_j\|_{\mathbf{Q}}^2 + \|\umpc_j\|_{\mathbf{R}}^2 + \|\Delta\umpc_j\|_{\mathbf{R}_{\Delta}}^2 \Big) \nonumber \\[-1pt]
+  &\quad + \sum_{j=0}^{\Np-1}\ell_{\mathrm{slack}}(\epsilon_j, s_{v,j}) + \|\mathbf{e}_{\Np}\|_{\mathbf{P}}^2 \label{eq:mpc_obj} \\
+  \text{s.t.} &\; \xmpc_{j+1} = \Ampc_j \xmpc_j + \Bmpc_j \umpc_j + \dmpc_j,\; \umpc_j \in \mathcal{U},\; \xmpc_j \in \mathcal{X}, \nonumber
+\end{align}
+where $\Delta\umpc_j = \umpc_j - \umpc_{j-1}$ ($\umpc_{-1}$ is the prior command), $\mathbf{e}_j = [e_{y,j}, e_{\psi,j}, \gap_j - \gapref, \vel_j - \hat{v}_\lead, \steer_j - \steer_{\mathrm{ff},j}]^\top$, $\mathbf{P}$ scales terminal tracking by $2.0$, and $\mathcal{U}, \mathcal{X}$ bound $|\steer_{\mathrm{cmd}}| \le 0.38$\,rad, $|\Delta\steer_{\mathrm{cmd}}|/\dt \le 1.5$\,rad/s, $\acc_{\mathrm{cmd}} \in [-6.0, 2.5]$\,m/s$^2$, and $|\Delta\acc_{\mathrm{cmd}}|/\dt \le 8.0$\,m/s$^3$ with soft gap/speed slacks $(\epsilon_j, s_{v,j})$. Methods~D--F share identical weights, OSQP~\cite{stellato2020osqp} settings ($8$\,ms budget), and safety fallback logic.
