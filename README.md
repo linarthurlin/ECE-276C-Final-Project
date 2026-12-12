@@ -127,11 +127,16 @@ ECE-276C-Final-Project/
 
 ## 6. Setup & Quick Verification
 
-Requires **Python 3.12** and [`uv`](https://docs.astral.sh/uv/). Unit tests and offline scripts do **not** require CARLA.
+### 6.1 Python Environment
+
+Requires **Python 3.12** and [`uv`](https://docs.astral.sh/uv/). Unit tests, RTSNet offline scripts, and video rendering do **not** require launching CARLA.
 
 ```powershell
-# 1. Create virtual environment & install locked dependencies
+# 1. Create virtual environment & install locked dependencies (includes carla==0.9.16 client)
 uv sync --locked --extra dev --python 3.12
+
+# Optional: include CPU PyTorch for RTSNet inference (Method C / F)
+uv sync --locked --extra dev --extra learning --python 3.12
 
 # 2. Run unit test suite (sensor isolation, history causality, LTV-MPC, RTSNet)
 .venv/Scripts/python.exe -m pytest tests/unit -q
@@ -143,7 +148,26 @@ $env:PYTHONPATH = 'src'
 .venv/Scripts/python.exe scripts/visualize.py --help
 ```
 
-### Example: Reproducing Training / Offline Visualization
+### 6.2 CARLA 0.9.16 Simulator Installation (Required Only for Live Simulation)
+
+To run closed-loop CARLA benchmarks or capture new observer runs, install **CARLA 0.9.16** following the standard release workflow:
+
+1. **Download** the pre-built **CARLA 0.9.16** release archive for your OS from the official [CARLA Releases page](https://github.com/carla-simulator/carla/releases/tag/0.9.16) (Windows: `CARLA_0.9.16.zip`; Linux: `CARLA_0.9.16.tar.gz`).
+2. **Extract** the archive to a convenient directory with enough disk space (e.g., `C:\CARLA_0.9.16` on Windows or `~/CARLA_0.9.16` on Linux).
+3. *(Optional)* **Install additional maps** if needed by downloading `AdditionalMaps_0.9.16.*` from the same release page and placing it inside the extracted folder (Linux: run `ImportAssets.sh`; Windows: extract directly into the CARLA root directory). Note that `Town10HD` used in the main benchmark is included by default.
+4. **Verify the Python API**: `carla==0.9.16` is already installed by `uv sync` above (matching the simulator version). Alternatively, you can install the wheel bundled inside `<CARLA_ROOT>\PythonAPI\carla\dist\`.
+5. **Launch the simulator** before running live client scripts:
+   ```powershell
+   # Windows (headless / off-screen server example)
+   <CARLA_ROOT>\CarlaUE4.exe -RenderOffScreen -nosound -quality-level=Low
+   ```
+   ```bash
+   # Linux (headless / off-screen server example)
+   <CARLA_ROOT>/CarlaUE4.sh -RenderOffScreen -nosound -quality-level=Low
+   ```
+   *(Optional)* Set `$env:CARLA_CACHE_DIR` to store CARLA runtime cache files in a custom writable location.
+
+### 6.3 Example: Reproducing Training / Offline Visualization
 
 ```powershell
 # Offline dataset generation from truth trajectory (Virtual Mobileye, no CARLA)
