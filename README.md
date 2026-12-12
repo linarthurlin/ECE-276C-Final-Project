@@ -2,7 +2,7 @@
 
 **UCSD ECE 276C Final Project** — A controlled 3×2 benchmark comparing **Raw History**, **Classical Fixed-Lag RTS Smoothing**, and **RTSNet (Learned Kalman/RTS Gain)** paired with **LQR + CTH/PI** vs. a unified **Linear Time-Varying Model Predictive Controller (LTV-MPC)** in **CARLA 0.9.16** using a noisy, object-level Mobileye-inspired virtual sensor.
 
-- **Final Paper:** [report/main.pdf](report/main.pdf) | **Appendix:** [report/appendix.pdf](report/appendix.pdf) | **LaTeX Source:** [report/latex/](report/latex/)
+- **Final Paper:** [ECE 276C Final Project Report.pdf](<ECE 276C Final Project Report.pdf>)
 - **Frozen Model Checkpoint:** [`models/rtsnet_epoch44/rtsnet.pt`](models/rtsnet_epoch44/rtsnet.pt) (Epoch 44, SHA-256 `19a45075...1dcd5a7`)
 
 ---
@@ -116,11 +116,11 @@ ECE-276C-Final-Project/
 ├── scripts/                           # Essential training, calibration, dataset & visualization CLIs
 ├── tests/unit/                        # Unit tests (math, isolation, history causality, LTV-MPC)
 ├── models/rtsnet_epoch44/             # Frozen official RTSNet Epoch 44 weights & validation receipt
-├── results/
-│   ├── metrics/                       # Overall CSV/JSON/MD, ablation, fairness & 54-epoch training log
-│   ├── figures/                       # Training curves, benchmark bars, ablation & qualitative figures
-│   └── videos/                        # All 6 single-method Dashboard MP4s (1280×720, 20 fps, 70 s)
-└── report/                            # Final IEEE PDFs (main.pdf, appendix.pdf) & clean LaTeX source
+├── ECE 276C Final Project Report.pdf  # Final IEEE-format project report
+└── results/
+    ├── metrics/                       # Overall CSV/JSON/MD, ablation, fairness & 54-epoch training log
+    ├── figures/                       # Training curves, benchmark bars, ablation & qualitative figures
+    └── videos/                        # All 6 single-method Dashboard MP4s (1280×720, 20 fps, 70 s)
 ```
 
 ---

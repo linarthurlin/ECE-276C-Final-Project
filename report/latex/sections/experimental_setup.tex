@@ -1,7 +1,0 @@
-\section{Experimental Evaluation and Results}
-\label{sec:results}
-
-\subsection{Simulation and Evaluation Protocol}
-Experiments run in CARLA~0.9.16~\cite{dosovitskiy2017carla} (\texttt{Town10HD} mixed route) with $100$\,Hz physics and the shared $20$\,Hz virtual object sensor (parameterized in the accompanying Technical Appendix). RTSNet is trained locally with Adam ($\mathrm{lr}=10^{-4}$) over disjoint geometric route-family splits under early stopping ($54$ completed epochs, $\mathrm{patience}=10$; best checkpoint at epoch~$44$) and evaluated offline on $18{,}532$ common support samples from the disjoint validation split.
-
-Closed-loop evaluation spans $70$\,s ($1{,}400$ frames) across approach ($11$--$14$\,m/s), a $90^\circ$ turn ($3$--$4$\,m/s), and curved cruise ($7$--$16$\,m/s) in paired-seed \emph{headless numeric} and \emph{observer-capture} (dual-camera) modes. Method~E's unrecovered observer timed out at $435$ frames ($94.28$\,ms p95) under CPU contention; high priority and single-threaded BLAS recovered $1{,}400$-frame completion with identical estimator/MPC parameters. Table~\ref{tab:main_results} reports path/gap RMSE, steering-rate RMS, min.\ clearance, and p95 latency ($\le 40$\,ms gate).

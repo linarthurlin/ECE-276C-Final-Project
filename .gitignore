@@ -23,5 +23,7 @@ Thumbs.db
 *.out
 *.synctex.gz
 
-# Local presentation deliverables (excluded from GitHub)
-/presentation/
+# Local-only files (excluded from GitHub)
+/report/
+/ECE 276C Final Project Presentation.pdf
+/ECE 276C Final Project.mp4
